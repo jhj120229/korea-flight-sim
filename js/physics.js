@@ -42,7 +42,7 @@ export class Aircraft {
     if (this.crashed) return;
     const t = this.t, c = this.ctl, m = this.mass;
     this.time += dt;
-    if (this.wreck) { c.throttle = 0; c.reverse = false; c.roll = this.wreck * .3; c.pitch = -.12; c.yaw = this.wreck * .5; this.apOn = false; } // 공중 충돌 뒤에는 조종이 듣지 않는다
+    if (this.wreck) { c.throttle = 0; c.reverse = false; c.roll = this.wreck * .3; c.pitch = -.12; c.yaw = this.wreck * .5; if (this.onGround) { c.roll = c.pitch = 0; c.yaw = this.wreck * .1; c.brake = 1; if ((this.gs < 1 || this.wreckG && this.time - this.wreckT > 5) && this.crash('멈춰 섰습니다')) return; } this.apOn = false; } // 충돌 뒤에는 조종이 듣지 않는다
     // 작동기
     const mv = (a, b, r) => a + clamp(b - a, -r * dt, r * dt);
     this.flapPos = mv(this.flapPos, c.flap, t.ftr ? .35 : 0.22);
@@ -206,8 +206,8 @@ export class Aircraft {
     if (any) this.wheelSpin += this.gs * dt / 0.55;
     this.derive();
   }
-  // 공중 충돌: 엔진이 모두 꺼지고 힘없이 떨어진다. 계속 진행 모드여도 되돌리지 않는다
-  smash(side, by) { if (this.wreck || this.crashed) return false; this.wreck = side < 0 ? -1 : 1; this.safe = false; this.engine = [false, false]; this.vel.multiplyScalar(.8); this.w.z -= this.wreck * .5; this.w.y += this.wreck * .15; this.events.push({ k: 'smash', by }); return true; }
+  // 다른 비행기와 충돌: 엔진이 모두 꺼지고, 공중이면 힘없이 떨어지고 지상이면 미끄러지다 선다. 계속 진행 모드여도 되돌리지 않는다
+  smash(side, by) { if (this.wreck || this.crashed) return false; this.wreck = side < 0 ? -1 : 1; this.safe = false; this.engine = [false, false]; this.wreckG = this.onGround; this.wreckT = this.time; this.vel.multiplyScalar(this.onGround ? .5 : .8); if (!this.onGround) { this.w.z -= this.wreck * .5; this.w.y += this.wreck * .15; } this.events.push({ k: 'smash', by }); return true; }
   crash(why) { // 파손되면 true. 계속 진행 모드에서는 알림만 남긴다
     if (this.safe) { if (this.time - (this.bumpT ?? -9) > 4) this.events.push({ k: 'bump', why }); this.bumpT = this.time; return false; }
     this.crashed = why; this.events.push({ k: 'crash', why }); return true; }

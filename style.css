@@ -39,7 +39,7 @@ input[type=range]{accent-color:var(--sign);width:100%;height:26px;touch-action:n
 #ui{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums}#ui button,#thr,#rud,#stick,#mapbox,.pop{pointer-events:auto}
 #ui button{border-radius:8px;font-weight:600;min-height:38px;min-width:42px;padding:0 11px}#ui button.on{color:var(--sign)}#ui button:active{background:rgba(255,255,255,.16)}
 #top{position:absolute;top:var(--st);left:var(--sl);display:flex;padding:3px;border-radius:12px;background:var(--glass)}
-#ui #top button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:52px;height:46px;padding:0 5px;border-radius:9px;font-size:10.5px;line-height:1.1;white-space:nowrap}#top i{font-style:normal;font-size:15px;line-height:20px;font-weight:700}
+#ui #top button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:52px;height:46px;padding:0 5px;border-radius:9px;font-size:10.5px;line-height:1.1;white-space:nowrap}#ui #top #b-fold{position:relative;min-width:32px;padding:0}#ui #top.fold button:not(#b-fold){display:none}#ui #top.fold #b-fold{min-width:46px}#top.fold #b-fold svg{transform:scaleX(-1)}#b-fold.new::after{content:'';position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--sign)}#top i{font-style:normal;font-size:15px;line-height:20px;font-weight:700}
 .pop{position:absolute;top:calc(var(--st) + 58px);background:var(--pan);border-radius:12px;padding:10px}
 #ui .pop button{background:var(--tile)}#ui .pop button.on{background:var(--on);box-shadow:inset 0 0 0 1.5px var(--sign)}
 #campop,#timepop,#more,#envpop{left:var(--sl);z-index:3}#campop{width:264px}#camlist,#fpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#ui #campop button{padding:0 4px}#ui #campop #c-reset,#ui #freeopt>button{width:100%;margin-top:6px}#fpad{margin-top:6px;touch-action:none}
@@ -111,7 +111,7 @@ input[type=range]{accent-color:var(--sign);width:100%;height:26px;touch-action:n
 /* 작은 화면(.sm): 자동조종은 계기 띠 바로 위에 얇게, 지금 안 쓰는 조작부는 숨기거나 흐리게 */
 #b-env2{display:none}
 .sm #ui{--dock:42px;--sb:max(8px,env(safe-area-inset-bottom))}
-.sm #ui #top button{min-width:43px;height:40px;padding:0 2px;font-size:9.5px;gap:1px}.sm #top svg{width:18px;height:18px}.sm #top i{font-size:14px;line-height:18px}.sm .pop{top:calc(var(--st) + 50px)}.sm #envpop{max-height:calc(100dvh - 70px)}
+.sm #ui #top button{min-width:43px;height:40px;padding:0 2px;font-size:9.5px;gap:1px}.sm #ui #top #b-fold{min-width:28px}.sm #ui #top.fold #b-fold{min-width:42px}.sm #top svg{width:18px;height:18px}.sm #top i{font-size:14px;line-height:18px}.sm .pop{top:calc(var(--st) + 50px)}.sm #envpop{max-height:calc(100dvh - 70px)}
 .sm #ui #mapbox:not(.big){width:148px}.sm #ui #mapbox.big{top:calc(var(--st) + 52px)}.sm #mapbox:not(.big) #map{aspect-ratio:1.33}
 .sm #thr{height:min(206px,54vh)}.sm #ui #btns button{min-height:37px}.sm #ui .fl button{min-height:26px}
 .sm #dock b{font-size:15px}.sm #dock i{font-size:9.5px}.sm #dock{width:min(500px,calc(100vw - 316px))}.sm #rud{height:30px}.sm #rudk{top:3px}.sm #rud span{top:7px}
@@ -128,7 +128,8 @@ input[type=range]{accent-color:var(--sign);width:100%;height:26px;touch-action:n
 .sm.apopen #rud,.sm.apopen.air.low #rud{display:none}.sm.apopen #tip{bottom:calc(var(--sb) + var(--dock) + 90px)}.sm.apopen.air #tip{display:none}.sm #taxi{left:auto;right:var(--sr);transform:none;bottom:calc(var(--sb) + min(140px,36vh) + 12px)}
 }
 @media(orientation:portrait){
-.sm #ui #mapbox:not(.big){top:calc(var(--st) + 54px)}.sm #msg{top:40%;max-width:80vw}
+@media(max-width:430px){.sm #ui #top button{min-width:38px}}
+.sm #ui #mapbox:not(.big){top:calc(var(--st) + 54px)}.sm #ui:has(#top.fold) #mapbox:not(.big){top:var(--st)}.sm #msg{top:40%;max-width:80vw}
 .sm #dock{width:calc(100vw - 16px)}.sm #rud{width:52vw}.sm #thr,.sm #btns{bottom:calc(var(--sb) + var(--dock) + 92px)}.sm #thr{height:186px}.sm #stick{width:124px;bottom:calc(var(--sb) + var(--dock) + 92px)}
 .sm .pop{top:calc(var(--st) + 209px)}.sm #envpop{max-height:calc(100dvh - 230px)}
 .sm #ui #ap,.sm #ui:has(#mapbox[hidden]) #ap{top:auto;bottom:calc(var(--sb) + var(--dock) + 226px);right:12px;left:auto;width:min(218px,calc(100vw - 157px));display:grid;gap:4px}

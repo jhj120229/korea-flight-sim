@@ -33,6 +33,7 @@ class Peer {
     if (!Array.isArray(d) || d.length !== N || !d.every(Number.isFinite) || Math.abs(d[1]) > 1e6 || Math.abs(d[2]) > 5e4 || Math.abs(d[3]) > 1.5e6) return;
     const o = now - d[0], L = this.buf[this.buf.length - 1]; if (this.off === null || Math.abs(o - this.off) > 4000) { this.off = o; this.buf.length = 0; } else { this.off = Math.min(o, this.off + 1); if (L && d[0] <= L[0]) return; }
     if (L && Math.hypot(d[1] - L[1], d[2] - L[2], d[3] - L[3]) > 3000) this.buf.length = 0; // 다른 곳에서 다시 시작했다
+    if (L && Math.hypot(d[1] - L[1], d[2] - L[2], d[3] - L[3]) > 60 + Math.hypot(d[4], d[5], d[6]) * (d[0] - L[0]) / 500) this.apart = false; // 옮겨 앉은 직후에 겹친 것은 충돌로 치지 않는다
     this.buf.push(d); if (this.buf.length > 30) this.buf.shift(); this.at = now;
   }
   // 지금 보여 줄 순간의 상태: 받은 두 점 사이를 속도까지 맞춰 잇고, 늦으면 잠깐 앞으로 이어 간다
@@ -103,13 +104,17 @@ export class Net {
   near(x, z, r) { for (const p of this.men.values()) if (p.on && Math.hypot(p.pos.x - x, p.pos.z - z) < r) return true; return false; }
   // 땅에 있는 사람들. 주기장을 고르고 줄을 설 때 쓴다 (traffic.js)
   traffic() { const L = []; for (const p of this.men.values()) if (p.on && p.s[25] & 1) { const t = TYPES[p.look.type], s = p.s; v0.set(0, 0, -1).applyQuaternion(p.q); L.push({ id: p.id, n: p.name, x: p.pos.x, y: -p.pos.z, h: Math.atan2(v0.x, -v0.z), vx: s[4], vy: -s[6], gs: Math.hypot(s[4], s[6]), sp: t.span, len: t.length, kind: '', wait: 0, claim: null, path: null, ...p.plan }); } else if (p.plan?.claim) L.push({ id: p.id, n: p.name, x: 1e9, y: 1e9, h: 0, vx: 0, vy: 0, gs: 0, sp: TYPES[p.look.type].span, len: 0, ...p.plan, path: null }); return L; }
-  // 공중 충돌. 상대는 늦게 보이므로 마지막 위치를 지금까지 이어 간 자리로 따진다. 둘 중 먼저 안 사람이 상대에게 알린다
-  bump(a, dt, o) {
+  // 충돌(공중과 지상). 상대는 늦게 보이므로 마지막 위치를 지금까지 이어 간 자리로 따진다. 둘 중 먼저 안 사람이 상대에게 알린다
+  // pass: 외길에서 마주 서서 서로 지나가기로 한 상대(traffic.js)
+  bump(a, dt, o, pass) {
     if (!this.id || !a || a.wreck || a.crashed) return null; const now = performance.now();
     for (const p of this.men.values()) {
-      const s = p.buf[p.buf.length - 1], hit = p.hit; p.hit = null; if (!p.on || !s || !p.s) { p.apart = false; continue; } if (!p.apart) { if (p.pos.distanceTo(a.pos) > 130) p.apart = true; else continue; } // 겹쳐 시작한 사이는 한 번 떨어진 뒤부터 따진다
-      if (hit && hit[1] === this.id && !a.onGround && p.pos.distanceTo(a.pos) < 500) return { n: p.name, side: hit[2] };
-      if (a.onGround || a.agl < 5 || !o || s[25] & 33 || p.late) continue; const age = clamp(now - p.off - s[0], 0, 700) / 1000; v0.set(s[4], s[5], s[6]); if (!collide(a, { type: p.look.type, vel: v0.clone(), pos: v0.clone().multiplyScalar(age).add(v1.set(s[1], s[2], s[3])), q: q0.set(s[7], s[8], s[9], s[10]).normalize() }, Math.min(dt, .5) + .02)) continue;
+      const s = p.buf[p.buf.length - 1], hit = p.hit; p.hit = null; if (!p.on || !s || !p.s) { p.apart = false; continue; }
+      const g = a.onGround && s[25] & 1, far = p.pos.distanceTo(a.pos); if (hit && hit[1] === this.id && p.apart && far < (a.onGround ? 150 : 500)) return { n: p.name, side: hit[2] };
+      if (far > 400 && far > dt * 900) { p.apart = true; continue; } if (!o || p.late && !g) continue;
+      const age = clamp(now - p.off - s[0], 0, g ? 250 : 700) / 1000; v0.set(s[4], s[5], s[6]); const t = collide(a, { type: p.look.type, vel: v0.clone(), pos: v0.clone().multiplyScalar(age).add(v1.set(s[1], s[2], s[3])), q: q0.set(s[7], s[8], s[9], s[10]).normalize() }, Math.min(dt, .5) + .02);
+      if (!t) { if (g || far > 130) p.apart = true; continue; } if (!p.apart || s[25] & 32 && !g) continue; // 겹쳐 시작한 사이는 한 번 떨어진 뒤부터 따진다
+      if (pass === p.id || p.plan?.wait === -this.id || Math.hypot(s[4] - a.vel.x, s[5] - a.vel.y, s[6] - a.vel.z) < .2) continue;
       const side = v1.set(1, 0, 0).applyQuaternion(a.q).dot(v0.copy(p.pos).sub(a.pos)) > 0 ? -1 : 1; this.send({ t: 's', d: ['x', p.id, side] }); return { n: p.name, side: -side }; // 서로 반대로 튕겨 돈다
     } return null;
   }

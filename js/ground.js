@@ -217,7 +217,7 @@ export class Ground {
   // 다른 사람에게 알릴 내용: 상태, 기다리는 상대, 맡은 주기장, 갈 길
   plan(a, claim) {
     const P = a.onGround && (this.pushP?.tail || this.auto && this.path) || null, g = claim || this.goal && a.onGround && this.goal, o = this.pushP ? 0 : 1; if (P !== this.pk) { this.pk = P; this.ps = P ? thin(P).slice(0, 80).map(q => `${Math.round(q[0] + (o && this.apt.x))},${Math.round(q[1] + (o && this.apt.y))}`).join(' ') : ''; }
-    return ['r', !P ? '' : this.pushP ? this.pushP.s > 3 ? 'p' : 'q' : 't', P && this.M.wait || 0, ...(g ? g.map(Math.round) : [0, 0]), this.ps || ''];
+    return ['r', !P ? '' : this.pushP ? this.pushP.s > 3 ? 'p' : 'q' : 't', P && (this.M.wait || -(this.M.pass || 0)) || 0, ...(g ? g.map(Math.round) : [0, 0]), this.ps || ''];
   }
   startAuto(a) { this.chain = 0; this.again = 0; if (this.path && !this.leave && this.apt) { const P = this.path, n = v1.set(...a.t.gear.nose).applyQuaternion(a.q).add(a.pos), [s, off] = proj(P, n.x - this.apt.x, -n.z - this.apt.y, this.sa), q = at(P, Math.min(P[P.length - 1][2], s + 20)); if (off > 10 || a.gs > 7 || Math.abs(norm180(q[2] * R2D - a.hdg)) > 70) { this.path = null; this.done = 0; this.wait = 0; } } a.ctl.parking = false; a.ctl.spoiler = 0; a.ctl.armed = false; a.ctl.push = 0; this.auto = true; this.it = 0; this.ds = undefined; this.lost = 0; }
   clear(A, a, flight) { // 주기장에서 출발할 때 나갈 길을 막고 선 비행기는 미리 치운다

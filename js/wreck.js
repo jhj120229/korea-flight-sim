@@ -1,4 +1,4 @@
-// 공중 충돌: 두 비행기가 닿았는지 살피고, 부서진 비행기에서 나는 불꽃과 연기를 그린다
+// 비행기끼리 충돌(공중·지상): 두 비행기가 닿았는지 살피고, 부서진 비행기에서 나는 불꽃과 연기를 그린다
 import * as T from '../lib/three.module.js';
 import { TYPES } from './types.js';
 import { clamp } from './geo.js';
