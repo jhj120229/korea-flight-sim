@@ -1,7 +1,7 @@
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js';
-import { dress, nightDress } from './dressing.js';
-import { rng, clamp, D2R, R2D, norm360, inPoly } from './geo.js';
+import { canvas, tex } from './world.js?v=49f840ee';
+import { dress, nightDress } from './dressing.js?v=49f840ee';
+import { rng, clamp, D2R, R2D, norm360, inPoly } from './geo.js?v=49f840ee';
 class Geo { // 정점 누적기
   constructor() { this.p = []; this.n = []; this.u = []; this.i = []; this.c = []; }
   v(x, y, z, nx, ny, nz, u, v, c) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); if (c) this.c.push(...c); return this.p.length / 3 - 1; }

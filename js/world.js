@@ -1,11 +1,11 @@
-import { loadAirways } from './airways.js';
+import { loadAirways } from './airways.js?v=49f840ee';
 import * as T from '../lib/three.module.js';
-import { Roads } from './roads.js';
-import { Scenery } from './scenery.js';
-import { Landmarks } from './landmarks.js';
-import { Islands } from './islands.js';
-import { project, clamp, lerp, smooth, inPoly, rng, LEAN } from './geo.js';
-import { json, gz } from './get.js';
+import { Roads } from './roads.js?v=49f840ee';
+import { Scenery } from './scenery.js?v=49f840ee';
+import { Landmarks } from './landmarks.js?v=49f840ee';
+import { Islands } from './islands.js?v=49f840ee';
+import { project, clamp, lerp, smooth, inPoly, rng, LEAN } from './geo.js?v=49f840ee';
+import { json, gz } from './get.js?v=49f840ee';
 // 안개를 톤매핑 이전에 적용해 하늘 지평선 색과 정확히 일치시킨다
 T.ShaderChunk.tonemapping_fragment = `
 #ifdef USE_FOG
