@@ -42,6 +42,7 @@ export class Aircraft {
     if (this.crashed) return;
     const t = this.t, c = this.ctl, m = this.mass;
     this.time += dt;
+    if (this.wreck) { c.throttle = 0; c.reverse = false; c.roll = this.wreck * .3; c.pitch = -.12; c.yaw = this.wreck * .5; this.apOn = false; } // 공중 충돌 뒤에는 조종이 듣지 않는다
     // 작동기
     const mv = (a, b, r) => a + clamp(b - a, -r * dt, r * dt);
     this.flapPos = mv(this.flapPos, c.flap, t.ftr ? .35 : 0.22);
@@ -75,10 +76,10 @@ export class Aircraft {
     this.stall = !this.onGround && al > aStall - 0.03;
     if (al > aStall) CL = Math.max(0.55, clmax - (al - aStall) * 5.5); else if (CL < -1) CL = -1;
     const lift0 = t.ftr ? this.mainGround ? .35 : .06 : this.mainGround ? 0.65 : 0.38;
-    CL *= 1 - lift0 * this.spoilerPos;
+    CL *= 1 - lift0 * this.spoilerPos; if (this.wreck) CL *= .3;
     const ge = clamp((agl + 2) / t.span, 0.08, 1), kge = 33 * ge * ge * ge / (1 + 33 * ge * ge * ge);
     let CD = t.CD0 + L('dCD') + 0.017 * this.gearPos + 0.045 * this.spoilerPos * (this.mainGround ? 1.8 : 1) + CL * CL / (Math.PI * t.AR * 0.8) * Math.max(kge, 0.35) + 0.6 * be * be;
-    if (al > aStall) CD += (al - aStall) * 1.5;
+    if (al > aStall) CD += (al - aStall) * 1.5; if (this.wreck) CD += .1;
     if (t.ftr) { // 음속 근처에서 솟았다가 초음속에서 조금 줄어드는 조파 저항. 한계 속도를 넘으면 급히 커진다
       const r = clamp((mach - t.mcr - .02) / (1.08 - t.mcr), 0, 1); CD += t.wave * r * r * (3 - 2 * r) * (1 - .3 * clamp((mach - 1.15) / .8, 0, 1)) + Math.max(0, mach - t.mmo) ** 2 * 6 + t.chute * this.chute / t.S;
     } else { const mdd = (t.mcr || .78) + .01; if (mach > mdd) CD += Math.pow(mach - mdd, 2) * 14; }
@@ -112,6 +113,7 @@ export class Aircraft {
       if (!t.ftr && Math.abs(eu.roll) > 67) pc -= Math.sign(eu.roll) * 0.25;
       if (agl < 2.5 && this.vel.y > -1) qc = Math.min(qc, (this.tailLim + agl * 2 - eu.pitch) * D2R * 1.4);
       const lim = aStall - 0.035; if (al > lim) qc = Math.min(qc, (lim - al) * 1.6); // 실속 방지 기수 내림
+      if (this.wreck) { pc = this.wreck * .55; qc = clamp((-28 - eu.pitch) * .02, -.12, .12); } // 천천히 돌며 떨어진다
     } else if (this.mainGround && s.elev >= 0.05) qc = Math.min(qc, (this.tailLim - eu.pitch) * D2R * 1.1);
     else if (this.mainGround) qc = Math.min(qc, -2.6 * D2R);
     const aP = clamp((pc - p) * 3.2 * Math.min(1, eff * 1.6), -0.9 * eff * (man ? 7 : 1), 0.9 * eff * (man ? 7 : 1));
@@ -204,6 +206,8 @@ export class Aircraft {
     if (any) this.wheelSpin += this.gs * dt / 0.55;
     this.derive();
   }
+  // 공중 충돌: 엔진이 모두 꺼지고 힘없이 떨어진다. 계속 진행 모드여도 되돌리지 않는다
+  smash(side, by) { if (this.wreck || this.crashed) return false; this.wreck = side < 0 ? -1 : 1; this.safe = false; this.engine = [false, false]; this.vel.multiplyScalar(.8); this.w.z -= this.wreck * .5; this.w.y += this.wreck * .15; this.events.push({ k: 'smash', by }); return true; }
   crash(why) { // 파손되면 true. 계속 진행 모드에서는 알림만 남긴다
     if (this.safe) { if (this.time - (this.bumpT ?? -9) > 4) this.events.push({ k: 'bump', why }); this.bumpT = this.time; return false; }
     this.crashed = why; this.events.push({ k: 'crash', why }); return true; }

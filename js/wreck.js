@@ -1,0 +1,36 @@
+// 공중 충돌: 두 비행기가 닿았는지 살피고, 부서진 비행기에서 나는 불꽃과 연기를 그린다
+import * as T from '../lib/three.module.js';
+import { TYPES } from './types.js';
+import { clamp } from './geo.js';
+const v = new T.Vector3(), u = new T.Vector3(), qi = new T.Quaternion(), MAX = 3000;
+const pts = new Map(); function outline(id) { // 기체 좌표의 윤곽점 [x, y, z, 굵기]
+  if (pts.has(id)) return pts.get(id); const t = TYPES[id], L = t.length, r = L * .055, o = []; for (let i = 0; i <= 14; i++) o.push([0, 0, L * (-.47 + i / 14), r]); for (const k of [-1, 1]) { for (let i = 1; i <= 8; i++) { const x = t.span / 2 * i / 8; o.push([k * x, x * .06, x * .45 - L * .04, 1]); } o.push([k * L * .13, L * .02, L * .48, .8]); } o.push([0, L * .1, L * .46, .8], [0, L * .18, L * .5, .8]); pts.set(id, o); return o;
+}
+function touch(t, x, y, z, r) { const L = t.length, R = L * .055 + r, a = Math.abs(x); return a < R && Math.abs(y) < R && z > -.47 * L - r && z < .53 * L + r || a < t.span / 2 + r && Math.abs(y - a * .06) < .9 + r && Math.abs(z - a * .45 + L * .04) < L * .07 * (1.4 - a / t.span * 1.6) + r || a < 1 + r && y > 0 && y < L * .2 + r && z > L * .38 - r && z < L * .53 + r; }
+// a: 내 비행기, p: { type, pos, q, vel } 지금 자리, dt: 지난 프레임 길이. 그 사이에 스쳤으면 true
+export function collide(a, p, dt) {
+  u.copy(p.vel).sub(a.vel); const w = u.length() * dt, L = TYPES[p.type].length, d = v.copy(p.pos).sub(a.pos).length(); if (d > (Math.max(L, TYPES[p.type].span) + Math.max(a.t.length, a.t.span)) * .55 + w) return false;
+  qi.copy(a.q).invert(); const n = Math.min(80, Math.ceil(w / 2.5)) || 1, O = outline(p.type); for (let k = 0; k <= n; k++) { const s = -dt * k / n; for (const o of O) { v.set(o[0], o[1], o[2]).applyQuaternion(p.q).add(p.pos).sub(a.pos).addScaledVector(u, s).applyQuaternion(qi); if (touch(a.t, v.x, v.y, v.z, o[3])) return true; } } return false;
+}
+export class Smoke {
+  constructor(scene) {
+    const g = this.g = new T.BufferGeometry(), A = (n, k) => { const a = new T.BufferAttribute(new Float32Array(MAX * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a.array; }; this.P = A('position', 3); this.D = A('d', 3); // d: 크기 m, 진하기, 불꽃
+    this.m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { h: { value: 800 }, night: { value: 0 } },
+      vertexShader: 'attribute vec3 d; uniform float h; varying vec2 vD; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * p; gl_PointSize = d.y > 0. ? min(900., d.x * h * projectionMatrix[1][1] / max(1., -p.z)) : 0.; vD = d.yz; }',
+      fragmentShader: 'uniform float night; varying vec2 vD; void main() { vec2 q = gl_PointCoord * 2. - 1.; float r = dot(q, q); if (r > 1.) discard; float k = 1. - r; float s = .13 + .07 * -q.y; vec3 c = mix(vec3(s) * mix(1., .16, night), vec3(1.6, .55 + .6 * k, .12), vD.y); gl_FragColor = vec4(c, k * k * vD.x); }' }));
+    this.m.frustumCulled = false; this.m.visible = false; this.m.renderOrder = 5; scene.add(this.m); this.L = Array.from({ length: MAX }, () => null); this.i = 0; this.n = 0; this.last = new Map();
+  }
+  puff(x, y, z, vx, vy, vz, size, life, fire) { this.L[this.i] = { x, y, z, vx, vy, vz, size, life, t: 0, fire, r: .8 + Math.random() * .5 }; this.i = (this.i + 1) % MAX; }
+  burst(p, vel, k = 1) { for (let i = 0; i < 70; i++) { const s = 6 + Math.random() * 28, a = Math.random() * 6.283, b = Math.random() * 2 - 1, c = Math.sqrt(1 - b * b); this.puff(p.x, p.y, p.z, vel.x * .5 + Math.cos(a) * c * s, vel.y * .5 + b * s, vel.z * .5 + Math.sin(a) * c * s, (i < 30 ? 7 : 3) * k, i < 30 ? 5 : 1.2, 1); } }
+  // 부서진 비행기 하나의 연기: 지난 프레임부터 지금 자리까지 고르게 뿌린다
+  trail(key, id, pos, q, vel, dt, ground) {
+    const t = TYPES[id], e = t.engB || [5.1, -2.75, -2], k = Math.max(.6, t.length / 40), W = [[e[0], e[1], e[2] + 2], [-e[0], e[1], e[2] + 2]]; let o = this.last.get(key); if (!o || o.p.distanceTo(pos) > 400) this.last.set(key, o = { p: pos.clone(), c: 0 });
+    o.c += dt * clamp(o.p.distanceTo(pos) / Math.max(dt, .01) / .8, 24, 150); const n = Math.min(80, Math.floor(o.c)); o.c -= n; for (let i = 0; i < n; i++) { const f = (i + Math.random()) / n, w = W[(this.n++) & 1]; v.set(...w).applyQuaternion(q).add(u.copy(o.p).lerp(pos, f)); const r = () => (Math.random() - .5) * 3; this.puff(v.x, v.y, v.z, vel.x * .12 + r(), (ground ? 5 : 1.5) + vel.y * .12 + r(), vel.z * .12 + r(), (ground ? 5 : 4.6) * k, ground ? 9 : 6, .55); } o.p.copy(pos);
+  }
+  update(dt, wind, h, night) {
+    const { L, P, D } = this; let any = false, O = this.o; for (let i = 0; i < MAX; i++) { const s = L[i]; if (!s) { D[i * 3 + 1] = 0; continue; } s.t += dt; if (s.t > s.life) { L[i] = null; D[i * 3 + 1] = 0; continue; } any = true; if (!O) O = this.o = new T.Vector3(s.x, s.y, s.z); const e = Math.exp(-1.1 * dt); s.vx = wind.x + (s.vx - wind.x) * e; s.vz = wind.z + (s.vz - wind.z) * e; s.vy = 1.5 + (s.vy - 1.5) * e; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      const a = s.t / s.life; P[i * 3] = s.x - O.x; P[i * 3 + 1] = s.y - O.y; P[i * 3 + 2] = s.z - O.z; D[i * 3] = s.size * s.r * (1 + a * 7); D[i * 3 + 1] = Math.min(1, s.t * 12) * (1 - a) ** 1.4 * .55; D[i * 3 + 2] = Math.max(0, 1 - s.t / (s.fire * .45)); }
+    this.m.visible = any; if (!any) { this.o = null; return; } this.m.position.copy(O); this.m.material.uniforms.h.value = h / 2; this.m.material.uniforms.night.value = night; this.g.attributes.position.needsUpdate = this.g.attributes.d.needsUpdate = true;
+  }
+  clear() { this.L.fill(null); this.last.clear(); }
+}
