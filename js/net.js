@@ -9,8 +9,9 @@ const N = 26, HOLD = 1500, clean = (v, n) => String(v ?? '').replace(/[\p{C}\p{Z
 // 인터넷 중계 서버(relay-cloud/) 주소. 비어 있으면 '함께'가 숨는다. serve.py로 열면 이 컴퓨터 안의 중계(relay.py)를 쓴다
 const CLOUD = 'wss://korea-flight-relay.jhj120229.workers.dev';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]cloud\b/.test(location.search);
-export const RELAY = window.AppIOS || window.AppVoice ? '' : LOCAL ? `ws://${location.host}/mp` : CLOUD;
-export const API = window.AppIOS || window.AppVoice ? '' : LOCAL && /[?&]liv=local\b/.test(location.search) ? '/mp' : CLOUD.replace(/^ws/, 'http'); // 도색 나누기 서버. 이 컴퓨터에서 시험할 때는 주소에 ?liv=local. 앱은 인터넷을 쓰지 않아 묶음만 받는다
+export const RELAY = window.AppIOS ? '' : LOCAL ? `ws://${location.host}/mp` : CLOUD;
+export const API = window.AppIOS ? '' : LOCAL && /[?&]liv=local\b/.test(location.search) ? '/mp' : CLOUD.replace(/^ws/, 'http'); // 도색 나누기 서버. 이 컴퓨터에서 시험할 때는 주소에 ?liv=local. 아이폰 앱은 인터넷을 쓰지 않아 묶음만 받는다
+export const HOME = 'https://jhj120229.github.io/korea-flight-sim/'; // 앱에서 초대할 때 보내는 웹 게임 주소
 const DELAY = LOCAL ? 200 : 300, KEY = [...crypto.getRandomValues(new Uint8Array(12))].map(v => v.toString(36)).join(''); // KEY: 끊겼다 돌아온 사람을 서버가 알아보는 값. 켤 때마다 바뀐다
 // 받은 내용은 믿지 않고 아는 값만 쓴다
 function look(o) {

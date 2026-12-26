@@ -27,7 +27,7 @@
     <nav id="tabs"><button data-t="ac" class="on">기체</button><button data-t="rt">비행경로</button><button data-t="env">환경</button><button data-t="set">설정</button><button data-t="mp" id="tab-mp" hidden>함께</button></nav>
     <div class="tab" id="t-ac">
       <div id="maker"></div><div class="seg" id="types"></div>
-      <div class="hrow"><h3>도색</h3><span><button id="l-gal" type="button">도색 나누기</button><button id="alltg" type="button" aria-pressed="false">미보유 항공기 보이기</button></span></div><p id="packtip" hidden>항공사 도색은 제작사 묶음에 있습니다. <button id="l-pack" type="button">받으러 가기</button></p><div id="livs"></div>
+      <div class="hrow"><h3>도색</h3><span><button id="l-gal" type="button">도색 나누기</button><button id="alltg" type="button" aria-pressed="false">미보유 항공기 보이기</button></span></div><p id="packtip" hidden>항공사 도색은 korea 묶음에 있습니다. <button id="l-pack" type="button">받으러 가기</button></p><div id="livs"></div>
       <div id="l-mine" class="lbs" hidden><button id="l-edit" type="button">불러와 고치기</button><button id="l-del" type="button">지우기</button></div>
       <div id="custom" hidden>
         <div class="lbs"><button id="c-paint" type="button" class="pri">스프레이와 글자로 꾸미기</button><button id="c-keep" type="button">따로 보관</button><button id="c-up" type="button">올리기</button></div>
@@ -99,7 +99,9 @@
 <section id="gal" hidden aria-label="도색 나누기"><div class="gb"><div class="hrow"><h2>도색 나누기</h2><button id="gl-no" type="button">닫기</button></div>
   <p id="gl-say" role="status"></p>
   <div id="gl-up" hidden><h3>내 도색 올리기</h3><form id="gl-form"><div class="row"><label>도색 이름<input id="gl-name" type="text" maxlength="20" autocomplete="off"></label><label>만든 사람(별명)<input id="gl-by" type="text" maxlength="12" autocomplete="off"></label></div><label class="chk"><input id="gl-ok" type="checkbox">직접 만들었고, 허락 없이 쓴 로고나 그림, 개인정보, 욕설이 없습니다</label><button id="gl-send" type="submit" class="pri">누구나 받을 수 있게 올리기</button></form></div>
-  <div class="gr pk"><i></i><span>제작사 묶음<small>국내 항공사와 고려항공 도색 18개. 비슷하게 그린 비공식 도색입니다</small></span><button id="gl-pack" type="button"></button></div>
+  <div class="gr pk"><i></i><span>korea 묶음<small>
+    올린 사람: jhj120229<br>
+    국내 항공사와 고려항공 도색 18개. 비슷하게 그린 비공식 도색입니다</small></span><button id="gl-pack" type="button"></button></div>
   <div id="gl-net"><h3>올라온 도색</h3><div id="gl-list"></div><p id="gl-st"></p><button id="gl-more" type="button" hidden>더 보기</button>
   <p class="cred">사용자가 만든 도색은 각 회사나 기관과 관련이 없습니다. 권리를 침해하거나 불쾌한 도색은 신고해 주세요.</p></div></div></section>
 

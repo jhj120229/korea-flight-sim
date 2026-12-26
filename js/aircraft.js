@@ -208,7 +208,7 @@ export class AircraftModel {
 // 주기 중인 항공기: 재질별로 병합해 드로우콜 최소화
 const cache = new Map();
 export function parkedAircraft(type, t, livId) {
-  if (!LIVERIES.some(l => l.id === livId)) livId = 'white'; // 제작사 묶음을 받기 전
+  if (!LIVERIES.some(l => l.id === livId)) livId = 'white'; // korea 묶음을 받기 전
   const k = type + livId; if (!cache.has(k)) {
     const M = new AircraftModel(type, LIVERIES.find(l => l.id === livId), { low: true, t }), by = new Map(); M.group.updateMatrixWorld(true);
     M.group.traverse(q => { if (!q.isMesh) return; const tm = q.material.map && q.material.map !== M.mat.fan.map ? q.material : null, key = tm ? tm.map.uuid : 'c'; if (!by.has(key)) by.set(key, { mat: tm, g: [], N: 0 }); const o = by.get(key), g = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(); g.applyMatrix4(q.matrixWorld); o.g.push([g.attributes, q.material === M.mat.fan ? new T.Color('#3a3d41') : q.material.color]); o.N += g.attributes.position.count; });

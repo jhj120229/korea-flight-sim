@@ -18,7 +18,7 @@ import { FighterCockpit } from './fcockpit.js';
 import { Ground } from './ground.js';
 import { awyText } from './airways.js';
 import { Sound } from './audio.js';
-import { Net, RELAY } from './net.js';
+import { Net, RELAY, HOME } from './net.js';
 import { KT, FT, NM, clamp, lerp, norm180, norm360, MAGVAR, D2R, R2D, rng, smooth, inPoly, LEAN } from './geo.js';
 let mine = null; // 함께 비행 중에는 방의 날씨를 쓰고, 저장은 원래 내 설정으로 한다
 const $ = i => document.getElementById(i), store = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(k === 'kfs' && mine ? { ...v, ...mine } : v)); } catch { } };
@@ -328,7 +328,7 @@ if (RELAY) {
   $('tab-mp').hidden = false; $('mp-name').value = store('kfsn') || '조종사 ' + (Math.random() * 900 + 100 | 0); $('mp-name').onchange = e => save('kfsn', e.target.value.trim());
   const go = k => { const c = $('mp-code').value.replace(/\D/g, ''); if (k === 'join' && c.length !== 8) { net.why = '방 코드 8자리를 넣어 주세요'; return mpUI(); } net.open(k, k === 'join' ? c : '', $('mp-name').value.trim()); };
   $('mp-make').onclick = () => go('make'); $('mp-join').onclick = () => go('join'); $('mp-code').onkeydown = e => { if (e.key === 'Enter') go('join'); }; $('mp-quit').onclick = () => net.close();
-  $('mp-copy').onclick = async () => { const u = location.href.split('#')[0] + '#r=' + net.room, b = $('mp-copy'), say = t => { b.textContent = t; setTimeout(() => b.textContent = '초대하기', 2000); }; try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: '대한민국 비행 시뮬레이터', text: `같이 비행해요. 방 코드 ${net.room}`, url: u }); else { await navigator.clipboard.writeText(u); say('링크 복사됨'); } } catch (e) { if (e.name !== 'AbortError') say('코드를 알려 주세요'); } };
+  $('mp-copy').onclick = async () => { const u = (window.AppVoice ? HOME : location.href.split('#')[0]) + '#r=' + net.room, b = $('mp-copy'), say = t => { b.textContent = t; setTimeout(() => b.textContent = '초대하기', 2000); }; if (window.AppVoice?.share) return AppVoice.share(`같이 비행해요. 방 코드 ${net.room}\n${u}`); try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: '대한민국 비행 시뮬레이터', text: `같이 비행해요. 방 코드 ${net.room}`, url: u }); else { await navigator.clipboard.writeText(u); say('링크 복사됨'); } } catch (e) { if (e.name !== 'AbortError') say('코드를 알려 주세요'); } };
   const inv = () => { const c = /^#r=(\d{8})$/.exec(location.hash)?.[1]; if (!c) return; history.replaceState(null, '', location.href.split('#')[0]); if (net.on) return; $('mp-code').value = c; $('tab-mp').click(); net.why = '초대받은 방입니다. 이름을 확인하고 입장을 누르세요'; mpUI(); }; addEventListener('hashchange', inv); inv(); // 초대 링크로 열었다
   $('mp-form').onsubmit = e => { e.preventDefault(); if (net.say($('mp-say').value)) $('mp-say').value = ''; }; // 한글을 조합하는 중의 Enter는 브라우저가 전송으로 보지 않는다
   $('mp-say').onkeydown = e => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Escape') { e.target.blur(); $('mppop').hidden = true; } else if (e.key === 'Enter' && !e.target.value.trim()) { e.preventDefault(); e.target.blur(); if (mode === 'fly') $('mppop').hidden = true; } };
@@ -340,7 +340,7 @@ if (RELAY) {
   world.data.forEach(p => { ends[p.id] = runwayEnds(p); const A = new Airport(p, scene, cfg.q); A.onBuild = parkPlanes; apts.push(A); }); if (!store('kfs')) cfg.crz = defCrz(); env(); resize(); setModel(); toMenu(); step(0); world.update(cam, 0, true); $('load').remove(); requestAnimationFrame(frame);
 })();
 // 안드로이드 앱에서 부른다: 뒤로 가기(처리했으면 true)와 화면을 벗어날 때
-window.appBack = () => { if (paint?.open_) { paint.close(true); return true; } if (gal.open_) { gal.close(); return true; } if (picker?.open_) { picker.close(); return true; } if (mode !== 'fly') return false; if (!$('pause').hidden) $('p-res').click(); else if (!paused) act.pause(); return true; };
+window.appBack = () => { if (paint?.open_) { paint.close(true); return true; } if (gal.open_) { gal.close(); return true; } if (picker?.open_) { picker.close(); return true; } if (mode !== 'fly') return false; if (!$('mppop').hidden) { $('mppop').hidden = true; return true; } if (!$('pause').hidden) $('p-res').click(); else if (!paused) act.pause(); return true; };
 window.appShow = () => { if (snd.c && mode === 'fly' && snd.c.state !== 'running') snd.c.resume(); }; addEventListener('pointerup', () => appShow()); // 아이폰은 전화나 앱 전환 뒤에 소리가 멈춰 있다
-window.appHide = () => { if (mode === 'fly' && !paused) act.pause(); };
+window.appHide = () => { if (net.on) snd.c?.suspend(); else if (mode === 'fly' && !paused) act.pause(); }; // 함께 비행 중에는 웹처럼 멈추지 않고 소리만 끈다
 window.SIM = { net, cfg, env: () => { clock = false; env(); todV(); }, gnd, start, menu, set grp(v) { grp = v; }, get ac() { return ac; }, get ap() { return ap; }, get flight() { return flight; }, world, act, sim, events, step, orb, R, cam, scene, setCam, free, get simRate() { return simRate; }, get tscale() { return tscale; }, set tscale(v) { tscale = v; }, get apts() { return apts; }, set paused(v) { paused = v; }, toMenu, cock, set menuAng(v) { menuAng = v; } };

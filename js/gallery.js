@@ -28,7 +28,7 @@ export class Gallery {
   open(up) { $('gal').hidden = false; $('gl-up').hidden = !up; $('gl-say').textContent = ''; if (up) { $('gl-name').value ||= this.h.draft().title; $('gl-ok').checked = false; } this.packUI(); this.rows = []; this.next = null; $('gl-list').replaceChildren(); if (API) this.load(); if (up) $('gl-name').focus(); }
   say(s) { $('gl-say').textContent = s; }
   packUI() { $('gl-pack').textContent = packOn() ? '묶음 지우기' : '한 번에 받기'; $('gl-pack').classList.toggle('pri', !packOn()); }
-  async pack() { const b = $('gl-pack'), on = !packOn(); b.disabled = true; try { if (on) await loadPack(); else dropPack(); this.h.pack(on); this.say(on ? '제작사 묶음을 받았습니다. 기체 화면의 도색에서 고르세요' : '제작사 묶음을 지웠습니다'); } catch { this.say('묶음을 받지 못했습니다. 인터넷을 확인하고 다시 해 주세요'); } b.disabled = false; this.packUI(); }
+  async pack() { const b = $('gl-pack'), on = !packOn(); b.disabled = true; try { if (on) await loadPack(); else dropPack(); this.h.pack(on); this.say(on ? 'korea 묶음을 받았습니다. 기체 화면의 도색에서 고르세요' : 'korea 묶음을 지웠습니다'); } catch { this.say('묶음을 받지 못했습니다. 인터넷을 확인하고 다시 해 주세요'); } b.disabled = false; this.packUI(); }
   async load() {
     const m = $('gl-more'); m.hidden = true; $('gl-st').textContent = '불러오는 중'; const tag = this.tag = {};
     try { const d = await api('/list' + (this.next ? '/' + this.next : '')); if (tag !== this.tag) return; this.next = d.next; for (const q of Array.isArray(d.list) ? d.list : []) if (/^[0-9a-z]{10}$/.test(q?.id)) { this.rows.push(q); $('gl-list').append(this.row(q)); } $('gl-st').textContent = this.rows.length ? '' : '아직 올라온 도색이 없습니다. 첫 도색을 올려 보세요'; m.hidden = !this.next; }

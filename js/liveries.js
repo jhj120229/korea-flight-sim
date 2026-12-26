@@ -1,7 +1,7 @@
 import { TYPES } from './types.js';
 import { LOGOS, cleanLiv } from './livclean.js';
 export { LOGOS };
-// 기본 도색과 도색 그리기. 항공사 도색은 packs/maker.js(제작사 묶음)에 있고 사용자가 받아야 들어온다
+// 기본 도색과 도색 그리기. 항공사 도색은 packs/maker.js(korea 묶음)에 있고 사용자가 받아야 들어온다
 // real: 실제로 보유한 기종(구 항공사·구 도색은 당시 보유 기종, 2026년 12월 위키백과 기단 표 기준). 나머지는 메뉴의 "미보유 항공기 보이기"를 켜야 나온다
 const ALL = Object.keys(TYPES);
 export const LIVERIES = [
@@ -10,7 +10,7 @@ export const LIVERIES = [
   { id: 'kpaf', name: '조선인민군 공군', real: ['mg29', 'mg23', 'mg21', 'mg19', 'mg17', 'su25'], only: 2, base: '#8d9596', belly: '#98a1a4', title: '', tail: '#8d9596', engine: '#555', winglet: '#8d9596', chip: 'linear-gradient(120deg,#6f7a55 45%,#1f4fa0 45% 52%,#c8202c 52% 74%,#94a5b0 74%)' },
   { id: 'white', name: '무도색', sub: '화이트', real: ALL, base: '#f6f7f8', belly: '#f6f7f8', title: '', tail: '#f6f7f8', engine: '#f6f7f8', winglet: '#f6f7f8' },
 ];
-// ---- 제작사 묶음 ----
+// ---- korea 묶음 ----
 let PACK = null, packP = null; export const packOn = () => !!PACK;
 export function loadPack() { return packP ||= import('../packs/maker.js').then(m => { PACK = m; LIVERIES.unshift(...m.LIVERIES); }).catch(e => { packP = null; throw e; }); }
 export function dropPack() { if (!PACK) return; const S = new Set(PACK.LIVERIES); for (let i = LIVERIES.length; i--;) if (S.has(LIVERIES[i])) LIVERIES.splice(i, 1); PACK = packP = null; }
