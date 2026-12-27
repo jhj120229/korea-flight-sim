@@ -1,6 +1,6 @@
-import { clamp, KT, FT, NM, D2R, R2D, norm180, norm360, MAGVAR } from './geo.js?v=2c6685c3';
-import { vspeeds } from './types.js?v=2c6685c3';
-import { findAirway } from './airways.js?v=2c6685c3';
+import { clamp, KT, FT, NM, D2R, R2D, norm180, norm360, MAGVAR } from './geo.js?v=2f74caf7';
+import { vspeeds } from './types.js?v=2f74caf7';
+import { findAirway } from './airways.js?v=2f74caf7';
 export class Autopilot {
   constructor(ac) {
     this.ac = ac; this.on = false; this.at = false;
@@ -85,7 +85,7 @@ export class Autopilot {
       if (a.gs < 12 && this.locCap) { this.engage(false); this.appr = this.at = this.vnav = this.nav = this.autoConfig = false; c.throttle = 0; c.reverse = false; }
       return;
     }
-    c.roll = clamp((bank - a.roll) * 0.9 / 18, -0.45, 0.45); c.yaw = 0;
+    c.roll = clamp((bank - a.roll) * 0.9 / 18, -0.45, 0.45); c.yaw = a.asym || 0;
     // 종방향
     let vs; const V = Math.max(a.gs, 60);
     const h = a.agl;
@@ -103,6 +103,7 @@ export class Autopilot {
       if (vs > 0 && a.ias < this.spd * KT - 5 && !this.toga) vs = Math.min(vs, Math.max(0.5, (a.t.ftr ? 28 : 13) + (a.ias / KT - this.spd) * 0.9)); // 상승 중 속도 보호
       vs = clamp(vs, -a.tas * 0.14, a.tas * 0.2);
     }
+    if (a.dry && !this.flare) vs = Math.min(vs, clamp(-a.tas / (a.glideR * 1.25) + (a.ias / KT - this.glide()) * .3, -22, 4)); // 엔진이 없으면 높이 대신 활공 속도를 지킨다
     const gc = Math.asin(clamp(vs / V, -0.3, 0.3)) * R2D;
     let qd = clamp((gc - a.gamma) * (this.flare ? 1.5 : 0.75), -3, 3);
     c.pitch = clamp(qd / 6, -0.6, 0.6);
@@ -113,6 +114,7 @@ export class Autopilot {
       Math.abs(il.xt) < Math.max(250, this.ac.gs * Math.abs(Math.sin(norm180(this.ac.track - this.dest.hdg) * D2R)) * 19)) { this.locCap = act; }
     if (this.locCap && !this.gsCap && il.gsDev > -0.12 && il.gsDev < 0.9 && il.along > 0 && Math.abs(il.locAng) < 1.5) { this.gsCap = act; if (act) this.vs = 0; }
   }
+  glide() { const a = this.ac, f = a.ctl.flap; return Math.round(vspeeds(a.t, a.mass).stall(f) * (f ? 1.3 : 1.42)); } // 가장 멀리 가는 활공 속도(kt)
   decel() { const a = this.ac; return 14 * NM + Math.max(0, a.gs - a.tas) * 160 + (a.pos.y > 3400 ? 3 * NM : 0); } // 뒷바람과 10,000피트 감속분만큼 일찍 강하
   goAround() { // 활공각을 못 잡고 활주로에 다다르면 장주를 돌아 다시 접근
     const c = this.ac.ctl; this.setRoute(null, this.dest, this.cruise); this.locCap = this.gsCap = this.flare = this.flareAT = false; this.ga = this.nav = this.desc = true; c.spoiler = 0; c.gear = 0; c.flap = Math.min(c.flap, this.ac.t.toFlap); this.missed = 0; this.note = '접근이 너무 높거나 빨라 복행합니다. 한 바퀴 돌아 다시 접근합니다';
@@ -133,7 +135,7 @@ export class Autopilot {
     }
     if (!this.locCap && d > 12 * NM && this.alt < this.safe) { this.alt = this.safe; }
     const last = this.leg >= this.route.length - 1; if (this.ga && this.leg >= this.route.length - 2) this.ga = false;
-    if (this.on && this.autoConfig && this.desc && last && !this.gsCap && !this.ga && il && a.agl > 120 && (d < 2.2 * NM || d < 4 * NM && il.gsDev > 0.9)) { if ((this.missed = (this.missed || 0) + 1) > 180) { this.goAround(); this.alt = Math.max(ifAlt, this.safe || 0); return; } } else this.missed = 0;
+    if (this.on && this.autoConfig && this.desc && last && !this.gsCap && !this.ga && !a.dry && il && a.agl > 120 && (d < 2.2 * NM || d < 4 * NM && il.gsDev > 0.9)) { if ((this.missed = (this.missed || 0) + 1) > 180) { this.goAround(); this.alt = Math.max(ifAlt, this.safe || 0); return; } } else this.missed = 0;
     // 속도
     const f = a.ctl.flap;
     let s = a.t.ftr ? alt < 10000 ? 300 : 350 : alt < 10000 ? 250 : 290; s = Math.min(s, this.desc ? a.t.vap || 999 : a.t.vclb && alt < this.cruise - 300 ? a.t.vclb : a.t.vap || 999); s = Math.min(s, (a.t.mcr || 0.78) * a.at.a * Math.sqrt(a.at.sigma) / KT);

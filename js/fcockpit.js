@@ -1,10 +1,10 @@
 // 전투기 조종석: 한 사람이 가운데 앉는다. 신형은 다기능 화면과 HUD, 구형은 바늘 계기와 조준경
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=2c6685c3';
-import { drawMap } from './hud.js?v=2c6685c3';
-import { mat, lights, uvBox, rbox, grains } from './cockpit.js?v=2c6685c3';
-import { SHAPE } from './aircraft.js?v=2c6685c3';
-import { rng, clamp, KT, FT, D2R, MAGVAR, norm360 } from './geo.js?v=2c6685c3';
+import { canvas, tex } from './world.js?v=2f74caf7';
+import { drawMap } from './hud.js?v=2f74caf7';
+import { mat, lights, uvBox, rbox, grains } from './cockpit.js?v=2f74caf7';
+import { SHAPE } from './aircraft.js?v=2f74caf7';
+import { rng, clamp, KT, FT, D2R, MAGVAR, norm360 } from './geo.js?v=2f74caf7';
 const G1 = '#5dff8c', KIND = { f35a: 'wide', kf21: 'new', f15k: 'new', kf16: 'new', fa50: 'new', mg29: 'mid' }, SIDE = { f35a: 1, kf16: 1 }, F = (s, w = 700) => `${w} ${s}px Arial, Roboto, sans-serif`;
 export class FighterCockpit {
   constructor() {
@@ -56,11 +56,11 @@ export class FighterCockpit {
     if (old) {
       const mv = Math.ceil(a.t.vmo / 100) * 100; this.dial(g, 150, 116, 92, 'KT', kt, mv, 100); this.dial(g, 874, 116, 92, 'ALT x100', (alt % 1000 + 1000) % 1000, 1000, 100, q => q / 100, 1); this.adi(g, 512, 128, 108, a); g.strokeStyle = '#0c0d0e'; g.lineWidth = 9; g.beginPath(); g.arc(512, 128, 110, 0, 7); g.stroke(); this.dial(g, 332, 176, 66, 'MACH', a.mach, 2.5, .5); this.dial(g, 692, 176, 66, 'G', a.nz + 2, 12, 2, q => q - 2); this.dial(g, 512, 340, 92, 'HDG', hd, 360, 30, q => q / 10, 1);
       this.dial(g, 150, 330, 82, 'RPM %', n * 100, 110, 20); this.dial(g, 332, 340, 64, 'TEMP', n * 700 + a.abPos * 150, 900, 300); this.dial(g, 692, 340, 64, 'FUEL t', a.fuel / 1000, Math.ceil(a.t.maxFuel / 1000), 1); g.fillStyle = '#070808'; g.fillRect(812, 78, 64, 24); g.fillStyle = '#fff'; g.font = F(20); g.textAlign = 'center'; g.fillText(Math.floor(alt / 1000), 844, 91); if (kind === 'mid') map(790, 240, 180, 180); else this.dial(g, 874, 330, 82, 'VS x1000', clamp(a.vel.y / FT * .06, -20, 20) + 20, 40, 10, q => q - 20);
-      const lit = [['기어', a.gearPos > .98, '#35ff70'], ['플랩', a.ctl.flap > 0, '#35ff70'], ['후기연소', a.abPos > .05, '#ffb030'], ['실속', a.stall, '#ff3a28']]; lit.forEach(([t, v, k], i) => { const x = 236 + (i % 2) * 460, y = 22 + (i >> 1) * 30; g.fillStyle = v ? k : '#1b2a2c'; g.fillRect(x, y, 92, 25); g.fillStyle = v ? '#111' : '#58777a'; g.font = F(17); g.fillText(t, x + 46, y + 14); }); return;
+      const lit = [['기어', a.gearPos > .98, '#35ff70'], ['플랩', a.ctl.flap > 0, '#35ff70'], ['후기연소', a.abPos > .05, '#ffb030'], a.dry ? ['엔진 정지', true, '#ff3a28'] : a.low && !a.stall ? ['연료 부족', true, '#ffb030'] : ['실속', a.stall, '#ff3a28']]; lit.forEach(([t, v, k], i) => { const x = 236 + (i % 2) * 460, y = 22 + (i >> 1) * 30; g.fillStyle = v ? k : '#1b2a2c'; g.fillRect(x, y, 92, 25); g.fillStyle = v ? '#111' : '#58777a'; g.font = F(17); g.fillText(t, x + 46, y + 14); }); return;
     }
     const W = kind === 'wide', scr = W ? [[12, 40, 1000, 392]] : [[24, 70, 318, 318], [372, 128, 280, 300], [682, 70, 318, 318]]; for (const [x, y, w, h] of scr) { g.fillStyle = '#0b0c0d'; g.fillRect(x - 10, y - 10, w + 20, h + 20); if (!W) { g.fillStyle = '#3b3f42'; for (let i = 0; i < 5; i++) { const q = x + w * (i + .5) / 5 - 14; g.fillRect(q, y - 26, 28, 13); g.fillRect(q, y + h + 13, 28, 13); } } g.fillStyle = '#04070a'; g.fillRect(x, y, w, h); }
     const [mx, my, mw, mh] = W ? [348, 40, 330, 392] : scr[2]; map(mx, my, mw, mh); const [x0, y0] = W ? [24, 52] : scr[0]; this.adi(g, x0 + 159, y0 + 150, 104, a); g.fillStyle = G1; g.font = F(30); g.textAlign = 'left'; g.fillText(Math.round(kt), x0 + 6, y0 + 24); g.textAlign = 'right'; g.fillText(Math.round(alt / 10) * 10, x0 + 312, y0 + 24); g.font = F(22); g.textAlign = 'left'; g.fillText('M ' + a.mach.toFixed(2), x0 + 6, y0 + 292); g.textAlign = 'right'; g.fillText('G ' + a.nz.toFixed(1), x0 + 312, y0 + 292); g.textAlign = 'center'; g.fillText(String(Math.round(hd) || 360).padStart(3, '0') + '°', x0 + 159, y0 + 292);
     const [ex, ey, ew] = W ? [700, 60, 300] : scr[1]; g.fillStyle = '#cfd6d8'; g.font = F(20); g.fillText('ENGINE', ex + ew / 2, ey + 20); (two ? a.n1 : [n]).forEach((v, i, L) => { const x = ex + ew * (i + 1) / (L.length + 1); g.strokeStyle = '#59636a'; g.lineWidth = 9; g.beginPath(); g.arc(x, ey + 92, 46, Math.PI * .75, Math.PI * 2.25); g.stroke(); g.strokeStyle = a.abPos > .05 ? '#ffb030' : G1; g.beginPath(); g.arc(x, ey + 92, 46, Math.PI * .75, Math.PI * (.75 + 1.5 * clamp(v, 0, 1))); g.stroke(); g.fillStyle = '#fff'; g.font = F(28); g.fillText(Math.round(v * 100), x, ey + 94); });
-    g.font = F(21); [['연료', (a.fuel / 1000).toFixed(1) + ' t', '#fff'], ['플랩', a.t.flaps[a.ctl.flap].n, a.ctl.flap ? G1 : '#9aa4a8'], ['기어', a.gearPos > .98 ? '내림' : a.gearPos < .02 ? '올림' : '이동 중', a.gearPos > .98 ? G1 : a.gearPos < .02 ? '#9aa4a8' : '#ffc527'], ['추력', a.abPos > .05 ? '후기연소' : Math.round(Math.min(1, a.ctl.throttle / .85) * 100) + ' %', a.abPos > .05 ? '#ffb030' : '#fff']].forEach(([t, v, k], i) => { const y = ey + 172 + i * 33; g.textAlign = 'left'; g.fillStyle = '#8f999d'; g.fillText(t, ex + 22, y); g.textAlign = 'right'; g.fillStyle = k; g.fillText(v, ex + ew - 22, y); });
+    g.font = F(21); [['연료', a.dry ? '없음' : (a.fuel / 1000).toFixed(a.fuel < 1000 ? 2 : 1) + ' t', a.dry ? '#ff5a45' : a.low ? '#ffb030' : '#fff'], ['플랩', a.t.flaps[a.ctl.flap].n, a.ctl.flap ? G1 : '#9aa4a8'], ['기어', a.gearPos > .98 ? '내림' : a.gearPos < .02 ? '올림' : '이동 중', a.gearPos > .98 ? G1 : a.gearPos < .02 ? '#9aa4a8' : '#ffc527'], ['추력', a.abPos > .05 ? '후기연소' : Math.round(Math.min(1, a.ctl.throttle / .85) * 100) + ' %', a.abPos > .05 ? '#ffb030' : '#fff']].forEach(([t, v, k], i) => { const y = ey + 172 + i * 33; g.textAlign = 'left'; g.fillStyle = '#8f999d'; g.fillText(t, ex + 22, y); g.textAlign = 'right'; g.fillStyle = k; g.fillText(v, ex + ew - 22, y); });
   }
 }

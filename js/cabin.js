@@ -1,7 +1,7 @@
 // 승객 좌석 창가 시점: 눈 위치를 기체 단면에서 구하고, 창틀·벽·앞좌석을 바깥 화면 위에 덧그린다
 import * as T from '../lib/three.module.js';
-import { clamp, D2R } from './geo.js?v=2c6685c3';
-import { section } from './aircraft.js?v=2c6685c3';
+import { clamp, D2R } from './geo.js?v=2f74caf7';
+import { section } from './aircraft.js?v=2f74caf7';
 const D = .44, PITCH = .54; // 눈에서 벽까지, 창 간격 (m)
 const rr = (z, y, w, h, r, P) => { const a = w / 2, b = h / 2; P.moveTo(z - a + r, y - b); P.lineTo(z + a - r, y - b); P.quadraticCurveTo(z + a, y - b, z + a, y - b + r); P.lineTo(z + a, y + b - r); P.quadraticCurveTo(z + a, y + b, z + a - r, y + b); P.lineTo(z - a + r, y + b); P.quadraticCurveTo(z - a, y + b, z - a, y + b - r); P.lineTo(z - a, y - b + r); P.quadraticCurveTo(z - a, y - b, z - a + r, y - b); return P; };
 export class Cabin {
@@ -40,7 +40,7 @@ export class Cabin {
     return v.set(this.side * (hw * Math.sqrt(Math.max(.1, 1 - ((y - c) / h) ** 2)) - D - .1), y + .02, s - sh.cg);
   }
   rot(q) { this.root.position.z = this.row === 'front' ? .06 : -.095; return q.setFromEuler(new T.Euler((this.look[1] - 7) * D2R, (-this.side * (this.row === 'front' ? 98 : 78) + this.look[0]) * D2R, 0, 'YXZ')); }
-  render(R, cam, q, aspect, night) {
-    const c = this.c; c.aspect = aspect; c.fov = cam.fov; c.quaternion.copy(q); c.updateProjectionMatrix(); this.root.scale.x = -this.side; this.sun.position.x = -this.side; const n = 1 - night * .86; this.hemi.intensity = 2.3 * n; this.sun.intensity = .9 * n; R.clearDepth(); R.render(this.s, c);
+  render(R, cam, q, aspect, night, lit = 1) {
+    const c = this.c; c.aspect = aspect; c.fov = cam.fov; c.quaternion.copy(q); c.updateProjectionMatrix(); this.root.scale.x = -this.side; this.sun.position.x = -this.side; const n = (1 - night * .86) * (1 - (1 - lit) * (.2 + .65 * night)); // lit: 객실 전등 this.hemi.intensity = 2.3 * n; this.sun.intensity = .9 * n; R.clearDepth(); R.render(this.s, c);
   }
 }

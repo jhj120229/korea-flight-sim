@@ -1,7 +1,10 @@
 import { Quaternion, Vector3 } from '../lib/three.module.js';
-import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=2c6685c3';
+import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=2f74caf7';
 const G = 9.80665;
 const v1 = new Vector3(), v2 = new Vector3(), F = new Vector3(), M = new Vector3(), qi = new Quaternion(), dq = new Quaternion();
+// 순항할 때 연료가 줄어드는 빠르기(kg/s)와 활공비 근사
+export const fuelRate = (t, m) => m * G / (t.prop ? 15 : t.ftr ? 9 : 17) * (t.prop ? 0.9e-5 : t.ftr ? 2.2e-5 : 1.55e-5) + (t.engs || 2) * .08 * t.thrust / 117000;
+const RAT = /^(a(?!t76)|b7[678]|b748|b74g|rok1|tu20)/; // 엔진이 모두 꺼지면 바람개비 발전기(RAT)가 나오는 기종
 // 기체 좌표계: +X 오른쪽, +Y 위, -Z 기수. 월드: +X 동, +Y 위, -Z 북
 export class Aircraft {
   constructor(type, world) {
@@ -10,7 +13,7 @@ export class Aircraft {
     this.payload = type.maxPayload * 0.7; this.fuel = 8000;
     this.ctl = { pitch: 0, roll: 0, yaw: 0, throttle: 0, flap: 0, gear: 1, spoiler: 0, armed: false, brake: 0, parking: false, reverse: false, autobrake: 0, push: 0 };
     this.n1 = [0.21, 0.21]; this.flapPos = 0; this.gearPos = 1; this.spoilerPos = 0; this.revPos = 0; this.abPos = 0; this.chute = 0;
-    this.engine = [true, true];
+    this.engine = [true, true]; this.out = [false, false]; this.heat = [1, 1]; this.flow = 0; this.rat = 0; this.hasRat = RAT.test(type.id); this.asym = 0; this.first = Math.random() < .5 ? 0 : 1; // out: 연료가 끊겨 꺼진 엔진
     this.surf = { ail: 0, elev: 0, rud: 0, steer: 0 };
     this.onGround = true; this.mainGround = true; this.compress = [0, 0, 0]; this.wheelSpin = 0;
     this.at = atmosphere(0); this.alpha = 0; this.stallAlpha = 15; this.mach = 0; this.tas = 0; this.wind = new Vector3(); this.windT = new Vector3(); this.turb = 0; this.gust = new Vector3(); this.time = 0;
@@ -29,6 +32,19 @@ export class Aircraft {
     this.tailLim = Math.atan2(type.tail[1] - g.main[1], type.tail[2] - g.main[2]) * R2D - 1.8; // 바퀴가 닿은 채 꼬리가 끌리지 않는 최대 기수각
     this.derive();
   }
+  get dry() { return this.out[0] && this.out[1]; }
+  get endur() { return this.fuel / fuelRate(this.t, this.mass); } // 남은 비행시간(초)
+  get low() { return !this.dry && this.endur < 900; }
+  get glideR() { const t = this.t, f = Math.min(Math.round(this.flapPos), t.flaps.length - 1); return (t.ftr ? .36 : .42) * Math.sqrt(Math.PI * t.AR * .8 / (t.CD0 + .003 + t.flaps[f].dCD + .017 * this.gearPos)); } // 바람 없이 1m 내려가며 나아가는 거리
+  // 연료가 바닥나면 한쪽 엔진부터 털털거리다 꺼지고, 다시 채우면 살아난다
+  feed(dt) {
+    if (this.wreck) return; const one = this.t.engs === 1, f = Math.max(this.flow, .02), A = this.first, set = (i, v) => { if (this.out[i] === v) return; this.out[i] = v; if (this.dry) this.dryT = this.time; this.events.push({ k: v ? 'flame' : 'relight', i }); };
+    if (one) { if (this.fuel <= 0) { set(0, true); set(1, true); } } else { if (this.fuel < fuelRate(this.t, this.mass) * 25) set(A, true); if (this.fuel <= 0) { set(A, true); set(1 - A, true); } }
+    if (this.fuel > fuelRate(this.t, this.mass) * 40) { set(0, false); set(1, false); }
+    const left = one || this.out[A] ? this.fuel : this.fuel - fuelRate(this.t, this.mass) * 25; this.cough = left > 0 && left < f * 6 && !this.dry; this.coughI = one ? 0 : this.out[A] ? 1 - A : A;
+    if (this.cough && (this.cq = (this.cq || 0) - dt) < 0) { this.cq = .35 + Math.random() * .6; this.cv = .45 + Math.random() * .4; this.events.push({ k: 'cough', i: this.coughI }); }
+    this.rat += clamp((this.dry && this.hasRat && (this.rat > 0 || this.tas > 50) ? 1 : 0) - this.rat, -dt, dt / 1.5);
+  }
   get mass() { return this.t.oew + this.payload + this.fuel; }
   place(x, z, y, hdgTrue, speed = 0, pitch = 0, gamma = 0) {
     this.pos.set(x, y, z);
@@ -43,14 +59,15 @@ export class Aircraft {
     const t = this.t, c = this.ctl, m = this.mass;
     this.time += dt;
     if (this.wreck) { c.throttle = 0; c.reverse = false; c.roll = this.wreck * .3; c.pitch = -.12; c.yaw = this.wreck * .5; if (this.onGround) { c.roll = c.pitch = 0; c.yaw = this.wreck * .1; c.brake = 1; if ((this.gs < 1 || this.wreckG && this.time - this.wreckT > 5) && this.crash('멈춰 섰습니다')) return; } this.apOn = false; } // 충돌 뒤에는 조종이 듣지 않는다
-    // 작동기
+    this.feed(dt); const dry = this.dry;
+    // 작동기 (엔진이 모두 꺼지면 유압이 약해져 느리게 움직이고, 기어는 무게로만 내려간다)
     const mv = (a, b, r) => a + clamp(b - a, -r * dt, r * dt);
-    this.flapPos = mv(this.flapPos, c.flap, t.ftr ? .35 : 0.22);
-    this.gearPos = mv(this.gearPos, c.gear, t.ftr ? .19 : 0.11);
-    this.spoilerPos = mv(this.spoilerPos, c.spoiler, 1.4);
-    this.revPos = mv(this.revPos, c.reverse && this.mainGround && !t.ftr ? 1 : 0, 0.8);
+    this.flapPos = mv(this.flapPos, c.flap, (t.ftr ? .35 : 0.22) * (dry ? .4 : 1));
+    this.gearPos = mv(this.gearPos, dry ? Math.max(c.gear, this.gearPos) : c.gear, dry ? .07 : t.ftr ? .19 : 0.11);
+    this.spoilerPos = mv(this.spoilerPos, c.spoiler, dry ? .6 : 1.4);
+    this.revPos = mv(this.revPos, c.reverse && this.mainGround && !t.ftr && !dry ? 1 : 0, 0.8);
     if (t.chute) { if (c.reverse && this.mainGround && this.gs > 25) this.chuteOut = true; else if (this.gs < 7 || c.throttle > .3 || !c.reverse && this.gs < 20) this.chuteOut = false; this.chute = this.chuteOut ? mv(this.chute, 1, 1.1) : 0; } // 감속 낙하산
-    const s = this.surf, r6 = 6 * dt;
+    const s = this.surf, r6 = (dry ? 3.8 : 6) * dt;
     s.ail += (c.roll - s.ail) * r6; s.elev += (c.pitch - s.elev) * r6; s.rud += (c.yaw - s.rud) * r6;
     const at = atmosphere(this.pos.y); this.at = at;
     // 바람: 비행 중에 바꾸면 초당 약 2.5노트씩 옮겨 간다
@@ -79,22 +96,22 @@ export class Aircraft {
     CL *= 1 - lift0 * this.spoilerPos; if (this.wreck) CL *= .3;
     const ge = clamp((agl + 2) / t.span, 0.08, 1), kge = 33 * ge * ge * ge / (1 + 33 * ge * ge * ge);
     let CD = t.CD0 + L('dCD') + 0.017 * this.gearPos + 0.045 * this.spoilerPos * (this.mainGround ? 1.8 : 1) + CL * CL / (Math.PI * t.AR * 0.8) * Math.max(kge, 0.35) + 0.6 * be * be;
-    if (al > aStall) CD += (al - aStall) * 1.5; if (this.wreck) CD += .1;
+    if (al > aStall) CD += (al - aStall) * 1.5; if (this.wreck) CD += .1; CD += .0012 * (this.out[0] + this.out[1]);
     if (t.ftr) { // 음속 근처에서 솟았다가 초음속에서 조금 줄어드는 조파 저항. 한계 속도를 넘으면 급히 커진다
       const r = clamp((mach - t.mcr - .02) / (1.08 - t.mcr), 0, 1); CD += t.wave * r * r * (3 - 2 * r) * (1 - .3 * clamp((mach - 1.15) / .8, 0, 1)) + Math.max(0, mach - t.mmo) ** 2 * 6 + t.chute * this.chute / t.S;
     } else { const mdd = (t.mcr || .78) + .01; if (mach > mdd) CD += Math.pow(mach - mdd, 2) * 14; }
     // 추력
     const idle = 0.21 + clamp(this.pos.y / 40000, 0, 0.12);
-    let T = 0; const nq = (t.engs || 2) / 2, fj = t.ftr, thr = fj ? Math.min(1, c.throttle / .85) : c.throttle, lapse = Math.pow(at.sigma, 0.75) * (fj ? clamp(1 - .32 * mach + .1 * mach * mach, .7, 1) : Math.max(0.35, 1 - 0.68 * mach + 0.05 * mach * mach));
-    this.abPos = mv(this.abPos, t.ab && this.fuel > 0 && this.n1[0] > .88 ? clamp((c.throttle - .85) / .15, 0, 1) : 0, 1.6); const abk = 1 + this.abPos * (t.ab - 1) * (1 + (.08 + .62 * (1 - at.sigma)) * Math.min(mach, 2.1)), sfc = t.prop ? 0.9e-5 : fj ? 2.2e-5 + 2.8e-5 * this.abPos : 1.55e-5;
+    let T = 0, TL = 0, fl = 0; const nq = (t.engs || 2) / 2, fj = t.ftr, thr = fj ? Math.min(1, c.throttle / .85) : c.throttle, lapse = Math.pow(at.sigma, 0.75) * (fj ? clamp(1 - .32 * mach + .1 * mach * mach, .7, 1) : Math.max(0.35, 1 - 0.68 * mach + 0.05 * mach * mach));
+    this.abPos = mv(this.abPos, t.ab && this.fuel > 0 && !this.cough && this.n1[0] > .88 ? clamp((c.throttle - .85) / .15, 0, 1) : 0, 1.6); const abk = 1 + this.abPos * (t.ab - 1) * (1 + (.08 + .62 * (1 - at.sigma)) * Math.min(mach, 2.1)), sfc = t.prop ? 0.9e-5 : fj ? 2.2e-5 + 2.8e-5 * this.abPos : 1.55e-5;
     for (let i = 0; i < 2; i++) {
-      const cmd = this.engine[i] && this.fuel > 0 ? idle + (1 - idle) * (c.reverse && this.revPos > 0.5 ? 0.75 : c.reverse ? 0 : thr) : 0;
+      const lit = this.engine[i] && !this.out[i], sick = lit && this.cough && (i === this.coughI || t.engs === 1), cmd = !lit ? this.engine[i] && !t.prop ? Math.min(.085, V / 1500) : 0 : sick ? idle * this.cv * 1.6 : idle + (1 - idle) * (c.reverse && this.revPos > 0.5 ? 0.75 : c.reverse ? 0 : thr);
       const rate = (0.07 + 0.28 * this.n1[i]) * (fj ? 1.9 : 1);
       this.n1[i] += clamp(cmd - this.n1[i], -rate * 1.0 * dt, rate * dt);
       const n = Math.max(0, (this.n1[i] - 0.1) / 0.9), th = (t.prop ? Math.min(t.thrust, t.power * .82 / Math.max(V, 1)) * Math.sqrt(at.sigma) : t.thrust * lapse * (t.ab ? abk : 1)) * Math.pow(n, fj ? 2.2 : 1.75);
-      T += nq * th * (this.revPos > 0.5 ? -0.42 : 1); this.fuel = Math.max(0, this.fuel - nq * (th * sfc + 0.08 * t.thrust / 117000) * dt * (this.engine[i] ? 1 : 0));
+      const Ti = nq * th * (this.revPos > 0.5 ? -0.42 : 1), ff = lit ? nq * (th * sfc + 0.08 * t.thrust / 117000) : 0; T += Ti; TL += i ? -Ti : Ti; fl += ff; this.fuel = Math.max(0, this.fuel - ff * dt); this.heat[i] += ((lit ? 1 : 0) - this.heat[i]) * dt / 14;
     }
-    this.thrustNow = T;
+    this.thrustNow = T; this.flow = fl;
     // 기체 좌표 힘
     const ca = Math.cos(al), sa = Math.sin(al), Lf = qd * t.S * CL, Df = qd * t.S * CD;
     F.set(-qd * t.S * 0.75 * be, Lf * ca + Df * sa, -(T + Lf * sa - Df * ca));
@@ -118,7 +135,7 @@ export class Aircraft {
     else if (this.mainGround) qc = Math.min(qc, -2.6 * D2R);
     const aP = clamp((pc - p) * 3.2 * Math.min(1, eff * 1.6), -0.9 * eff * (man ? 7 : 1), 0.9 * eff * (man ? 7 : 1));
     const aQ = clamp((qc - q) * 3.0 * Math.min(1, eff * 1.5), -0.36 * eff * (man ? 5 : 1), 0.36 * eff * (man ? 5 : 1));
-    const bc = s.rud * 9 * D2R, aR = (rc - r) * 1.2 * Math.min(1, eff) + (be + bc) * 1.5 * eff;
+    const bc = s.rud * 9 * D2R, yw = t.engs === 1 || !(this.out[0] || this.out[1]) ? 0 : clamp(TL * Math.abs((t.engB || [5.1])[0]) / t.Izz, -.24 * eff, .24 * eff), aR = (rc - r) * 1.2 * Math.min(1, eff) + (be + bc) * 1.5 * eff + yw; this.asym = eff > .05 ? clamp(-yw / (13.5 * D2R * eff), -1, 1) : 0; // 한쪽 엔진만 돌면 꺼진 쪽으로 기수가 돌아간다
     this.w.x += aQ * dt; this.w.z += -aP * dt; this.w.y += -aR * dt;
     // 지면
     M.set(0, 0, 0);

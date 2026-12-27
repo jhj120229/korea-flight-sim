@@ -1,8 +1,8 @@
 // 지상 차량: 후방 견인차와 유도차(FOLLOW ME). 유도차는 공항 유도로 자료를 이어 만든 길을 따라 활주로나 주기장까지 앞장선다
 import * as T from '../lib/three.module.js';
-import { clamp, D2R, R2D, norm180, inPoly } from './geo.js?v=2c6685c3';
-import { TYPES } from './types.js?v=2c6685c3';
-import { center, vacant, thin, pace, yieldTo } from './traffic.js?v=2c6685c3';
+import { clamp, D2R, R2D, norm180, inPoly } from './geo.js?v=2f74caf7';
+import { TYPES } from './types.js?v=2f74caf7';
+import { center, vacant, thin, pace, yieldTo } from './traffic.js?v=2f74caf7';
 const H = Math.hypot, brg = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 // ---------- 길찾기 (공항 좌표 m: x 동, y 북) ----------
 const nets = new Map();

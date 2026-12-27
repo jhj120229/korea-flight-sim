@@ -1,7 +1,7 @@
 // 건물: OpenStreetMap에 등록된 건물과, 등록이 안 된 곳을 도로를 따라 채운 지어낸 건물로 만든 8 km 타일. data-tools/buildings/bld.cpp 참고
 import * as T from '../lib/three.module.js';
-import { inPoly } from './geo.js?v=2c6685c3';
-import { json, gz } from './get.js?v=2c6685c3';
+import { inPoly } from './geo.js?v=2f74caf7';
+import { json, gz } from './get.js?v=2f74caf7';
 const X0 = -272000, Y0 = -312000, S = 8000, NX = 69, fr = v => v - Math.floor(v);
 const lin = a => a.map(s => new T.Color(s).toArray());
 const COL = { apt: lin(['#e9e6de', '#e3e4e2', '#ddd5c6', '#d6dadd', '#e6dccb']), tall: lin(['#9fb0bd', '#7f909e', '#b9c0c4', '#a89f92', '#c9c5bb', '#6d7f90']), big: lin(['#c2c7ca', '#b9bcb6', '#d3d0c8', '#7893ab', '#aab0b0', '#c9c3b6', '#98a59c']), mid: lin(['#b8b4aa', '#6f9a82', '#a9aaa8', '#c9c4b9', '#9aa3a8', '#7ea08d', '#b39f8d']), low: lin(['#6d9a80', '#a7a49b', '#8f5f4c', '#c7c3b8', '#5d7f9f', '#7f8a86', '#a66a50', '#8a8f94', '#79a08a']) };

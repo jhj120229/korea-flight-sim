@@ -34,14 +34,14 @@ export class Sound {
   update(a, inside, paused, view = {}) { // view: { cabin 객실, row 자리 }
     if (!this.c) return; const E = this.E, t = this.c.currentTime, s = (p, v) => p.setTargetAtTime(v, t, .12), k = this.on && !paused ? 1 : 0, n = Math.max(a.n1[0], a.n1[1]), v = a.ias / 130, big = this.big;
     let i = inside ? .55 * (QUIET[this.id] || 1) : 1; const rear = REAR[this.id]; if (inside) i *= view.cabin ? (rear ? { front: .45, wing: .8, rear: 1.5 } : { front: .8, wing: 1.15, rear: 1 })[view.row] || 1 : rear ? .5 : .9;
-    const cut = inside ? .45 : 1, n2 = n * n, set = (T, f, g) => { T.o.forEach(o => s(o.frequency, f)); s(T.g.gain, k * g); };
+    i *= clamp01((n - .06) / .13); const cut = inside ? .45 : 1, n2 = n * n, set = (T, f, g) => { T.o.forEach(o => s(o.frequency, f)); s(T.g.gain, k * g); };
     s(this.jet.g.gain, k * i * (.05 + n2 * .6) * (.7 + big * .5)); s(this.jet.F.frequency, (E.low * (inside ? .6 : 1)) + n2 * E.low * (inside ? 1.3 : 4)); s(this.roar.g.gain, k * i * cut * E.roar * n2 * n * .75); s(this.roar.F.frequency, E.low * 1.4 + n * E.low * 1.6);
     const ab = a.abPos || 0, fk = .82 + .18 * Math.sin(t * 43) * Math.sin(t * 27); s(this.abn.g.gain, k * i * ab * (E.ab || 0) * (inside ? .9 : 1.5) * fk); s(this.abn.F.frequency, 120 + 110 * ab); s(this.crk.g.gain, k * i * cut * ab * (E.ab || 0) * .16 * fk); // 후기연소: 낮게 울리는 굉음과 갈라지는 소리
     const bp = E.prop ? 60 + n * E.bpf : E.bpf * (.06 + .94 * n); set(this.fan, bp, i * cut * E.fan * .085 * (.25 + n)); s(this.fan.F.frequency, bp);
     const cf = Math.min(9000, E.bpf * (1.15 + 1.5 * n)); set(this.core, cf, i * (inside ? .25 : 1) * E.core * .02 * (.5 + n * .6)); s(this.core.F.frequency, 12000);
     const bz = Math.max(0, (n - .62) / .38); set(this.buzz, E.sh * (.2 + .8 * n), i * E.buzz * bz * .26); s(this.buzz.F.frequency, 260 + bz * (inside ? 420 : 1100));
     const mo = Math.max(0, 1 - Math.abs(n - .42) / .3); set(this.moan, 105 + n * 330, i * E.moan * mo * .12); s(this.moan.F.frequency, 900);
-    if (E.prop) { const f = E.prop * E.rpm / 60 * (.72 + .28 * Math.min(1, n * 1.6)); set(this.prop, f, i * (.07 + n * .22)); s(this.prop.F.frequency, f * (inside ? 2.6 : 5)); } else s(this.prop.g.gain, 0);
+    if (E.prop) { const f = E.prop * E.rpm / 60 * (.72 + .28 * Math.min(1, n * 1.6)); set(this.prop, f, i * (.07 + n * .22)); s(this.prop.F.frequency, f * (inside ? 2.6 : 5)); } else if (a.rat > .05) { const f = 95 + v * 75; set(this.prop, f, (inside ? .5 : 1) * a.rat * Math.min(1, v) * .1); s(this.prop.F.frequency, f * 4); } else s(this.prop.g.gain, 0); // 바람개비 발전기의 웅웅거림
     const wd = Math.min(.55, v * v * .22) * (inside ? (view.cabin ? .85 : 1.1) : .45); s(this.air.g.gain, k * wd * (1 + a.gearPos * .45 + a.spoilerPos * .9 + a.flapPos * .06)); s(this.air.F.frequency, 650 + v * 260 - big * 180);
     s(this.roll.g.gain, k * (a.onGround ? Math.min(1.2, a.gs / 45) : 0)); s(this.rev.g.gain, k * i * (a.revPos || 0) * n * .9);
     this.devices(a, inside, k, view, s, set);
@@ -62,6 +62,10 @@ export class Sound {
   ptu() { if (!this.c || !this.on || !/^a(320|321|21n|21l)$/.test(this.id)) return; let t = 0; for (let i = 0; i < 7; i++) { this.tick('sawtooth', 210, 330, .07, .2, t); t += .3 + (i % 3) * .05; } } // A320 계열 특유의 유압 펌프 소리
   beep(f = 880, d = .12, n = 1, v = .12) { if (!this.c || !this.on) return; for (let i = 0; i < n; i++) { const o = this.c.createOscillator(), g = this.c.createGain(), t = this.c.currentTime + i * d * 1.6; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(this.m); o.start(t); o.stop(t + d); } }
   thump(v) { if (!this.c || !this.on) return; const o = this.c.createOscillator(), g = this.c.createGain(), t = this.c.currentTime; o.frequency.setValueAtTime(75 - this.big * 18, t); o.frequency.exponentialRampToValueAtTime(28, t + .3); g.gain.setValueAtTime(Math.min(1, .25 + v / 700), t); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g).connect(this.m); o.start(t); o.stop(t + .4); }
+  cough() { this.knock(58 + Math.random() * 22, .75, .2); if (this.c && this.on) this.tick('sawtooth', 120, 46, .09, .22); }
+  flame() { if (!this.c || !this.on) return; this.knock(48, .9, .35); this.tick('sawtooth', 210, 32, .13, 2.2); this.tick('triangle', 620, 60, .06, 3.2); } // 회전이 잦아드는 소리
+  dark() { this.click(420, .5); setTimeout(() => this.click(760, .35), 140); setTimeout(() => this.click(300, .4), 420); } // 전원이 바뀌는 딸깍임
+  chime() { this.beep(988, .5, 1, .14); setTimeout(() => this.beep(784, .7, 1, .12), 260); }
   boom() { this.thump(2000); if (!this.c || !this.on) return; const c = this.c, s = c.createBufferSource(), F = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = this.white; F.type = 'lowpass'; F.frequency.setValueAtTime(3800, t); F.frequency.exponentialRampToValueAtTime(120, t + 1.3); g.gain.setValueAtTime(1.1, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.5); s.connect(F).connect(g).connect(this.m); s.start(t); s.stop(t + 1.6); }
   say(x) { if (!this.on || !window.speechSynthesis) return; const u = new SpeechSynthesisUtterance(x); u.lang = 'en-US'; u.rate = 1.15; u.pitch = this.bus ? .85 : 1.05; u.volume = .8; speechSynthesis.speak(u); }
   callouts(a) { const h = a.agl / .3048; if (!this.ftr && !a.onGround && a.vel.y < -.3) { for (const k of [1000, 500, 400, 300, 200, 100, 50, 40, 30, 20, 10]) if (this.last > k && h <= k) { this.say(k === 10 && this.bus ? 'retard' : k === 1000 ? 'one thousand' : k === 500 ? 'five hundred' : String(k)); break; } } this.last = h; }
