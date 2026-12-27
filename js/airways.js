@@ -1,6 +1,6 @@
 // 실제 항로(국토교통부 AIP ENR 3.3 지역항법 항로)를 따라 가는 가장 짧은 길을 찾는다. 자료: data/airways.json
-import { NM, R2D, norm180 } from './geo.js?v=49f840ee';
-import { json } from './get.js?v=49f840ee';
+import { NM, R2D, norm180 } from './geo.js?v=a42bf658';
+import { json } from './get.js?v=a42bf658';
 const P = new Map(); let E = new Map();
 export async function loadAirways() {
   const d = await json('data/airways.json'); for (const n in d.p) P.set(n, { n, x: d.p[n][0], y: d.p[n][1] });

@@ -1,9 +1,9 @@
 // 전투기 조종석: 한 사람이 가운데 앉는다. 신형은 다기능 화면과 HUD, 구형은 바늘 계기와 조준경
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=49f840ee';
-import { drawMap } from './hud.js?v=49f840ee';
-import { SHAPE } from './aircraft.js?v=49f840ee';
-import { rng, clamp, KT, FT, D2R, MAGVAR, norm360 } from './geo.js?v=49f840ee';
+import { canvas, tex } from './world.js?v=a42bf658';
+import { drawMap } from './hud.js?v=a42bf658';
+import { SHAPE } from './aircraft.js?v=a42bf658';
+import { rng, clamp, KT, FT, D2R, MAGVAR, norm360 } from './geo.js?v=a42bf658';
 const G1 = '#5dff8c', KIND = { f35a: 'wide', kf21: 'new', f15k: 'new', kf16: 'new', fa50: 'new', mg29: 'mid' }, SIDE = { f35a: 1, kf16: 1 }, F = (s, w = 700) => `${w} ${s}px Arial, Roboto, sans-serif`;
 export class FighterCockpit {
   constructor() {

@@ -1,8 +1,8 @@
 // 도색 꾸미기: 옆에서 본 기체에 스프레이·붓·글자를 올린다. 저장은 기체 길이에 대한 비율이라 다른 기종에도 맞춰진다
-import { SHAPE, section } from './aircraft.js?v=49f840ee';
-import { drawFuselage, drawTail, paintOne, customLivery, FONTS } from './liveries.js?v=49f840ee';
-import { MAX_ART, MAX_PTS, MAX_LIV, text } from './livclean.js?v=49f840ee';
-import { clamp } from './geo.js?v=49f840ee';
+import { SHAPE, section } from './aircraft.js?v=a42bf658';
+import { drawFuselage, drawTail, paintOne, customLivery, FONTS } from './liveries.js?v=a42bf658';
+import { MAX_ART, MAX_PTS, MAX_LIV, text } from './livclean.js?v=a42bf658';
+import { clamp } from './geo.js?v=a42bf658';
 const $ = i => document.getElementById(i), COL = ['#ffffff', '#15181c', '#d8262f', '#f28c1e', '#f7cf2e', '#2f9e5b', '#1e7fd0', '#1f2f7a', '#8a4fc0', '#ef8fb4'];
 const TIP = { spray: '기체 위를 문지르면 뿌려집니다', brush: '기체 위에 또렷한 선을 긋습니다', text: '글자를 적고 기체를 누르면 놓입니다. 놓은 글자는 끌어서 옮깁니다', del: '지울 획이나 글자를 누르세요', move: '끌어서 옮기고, 두 손가락으로 확대합니다' };
 export class Paint {

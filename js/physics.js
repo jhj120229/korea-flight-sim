@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from '../lib/three.module.js';
-import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=49f840ee';
+import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=a42bf658';
 const G = 9.80665;
 const v1 = new Vector3(), v2 = new Vector3(), F = new Vector3(), M = new Vector3(), qi = new Quaternion(), dq = new Quaternion();
 // 기체 좌표계: +X 오른쪽, +Y 위, -Z 기수. 월드: +X 동, +Y 위, -Z 북

@@ -1,6 +1,6 @@
 // 공항 선택 지도: 메뉴에서는 출발지와 도착지를, 비행 중에는 착륙할 공항을 화면 전체 지도에서 눌러 고른다
-import { clamp } from './geo.js?v=49f840ee';
-import { drawGround } from './hud.js?v=49f840ee';
+import { clamp } from './geo.js?v=a42bf658';
+import { drawGround } from './hud.js?v=a42bf658';
 const $ = i => document.getElementById(i);
 export class AirportPicker {
   constructor(world, cfg, choose, close) {

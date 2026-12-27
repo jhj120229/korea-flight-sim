@@ -1,8 +1,8 @@
 // 조종석: 창틀·계기판·천장 패널·페데스탈. 스로틀, 플랩, 기어, 스피드브레이크, 조종간이 실제 조작대로 움직인다
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=49f840ee';
-import { drawPanel } from './hud.js?v=49f840ee';
-import { rng, clamp } from './geo.js?v=49f840ee';
+import { canvas, tex } from './world.js?v=a42bf658';
+import { drawPanel } from './hud.js?v=a42bf658';
+import { rng, clamp } from './geo.js?v=a42bf658';
 const EYE = [-.5, .05, 0];
 export class Cockpit {
   constructor() {

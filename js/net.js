@@ -1,12 +1,12 @@
 // 함께 비행: 같은 방 사람의 비행기를 받아서 그린다. 위치는 1초에 8번(둘레에 아무도 없으면 1번) 주고받고, 0.2~0.3초 늦춰 사이를 부드럽게 잇는다
 import * as T from '../lib/three.module.js';
-import { makeModel } from './fighter.js?v=49f840ee';
-import { LIVERIES, customLivery } from './liveries.js?v=49f840ee';
-import { peerLiv } from './gallery.js?v=49f840ee';
-import { TYPES } from './types.js?v=49f840ee';
-import { vacant, crosses } from './traffic.js?v=49f840ee';
-import { collide } from './wreck.js?v=49f840ee';
-import { NM, FT, R2D, clamp, lerp, norm360 } from './geo.js?v=49f840ee';
+import { makeModel } from './fighter.js?v=a42bf658';
+import { LIVERIES, customLivery } from './liveries.js?v=a42bf658';
+import { peerLiv } from './gallery.js?v=a42bf658';
+import { TYPES } from './types.js?v=a42bf658';
+import { vacant, crosses } from './traffic.js?v=a42bf658';
+import { collide } from './wreck.js?v=a42bf658';
+import { NM, FT, R2D, clamp, lerp, norm360 } from './geo.js?v=a42bf658';
 const N = 26, HOLD = 1500, clean = (v, n) => String(v ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, n);
 // 인터넷 중계 서버(relay-cloud/) 주소. 비어 있으면 '함께'가 숨는다. serve.py로 열면 이 컴퓨터 안의 중계(relay.py)를 쓴다
 const CLOUD = 'wss://korea-flight-relay.jhj120229.workers.dev';
