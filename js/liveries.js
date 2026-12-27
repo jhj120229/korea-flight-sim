@@ -1,5 +1,5 @@
-import { TYPES } from './types.js?v=a42bf658';
-import { LOGOS, cleanLiv } from './livclean.js?v=a42bf658';
+import { TYPES } from './types.js?v=2c6685c3';
+import { LOGOS, cleanLiv } from './livclean.js?v=2c6685c3';
 export { LOGOS };
 // 기본 도색과 도색 그리기. 항공사 도색은 packs/maker.js(korea 묶음)에 있고 사용자가 받아야 들어온다
 // real: 실제로 보유한 기종(구 항공사·구 도색은 당시 보유 기종, 2026년 12월 위키백과 기단 표 기준). 나머지는 메뉴의 "미보유 항공기 보이기"를 켜야 나온다
@@ -12,7 +12,7 @@ export const LIVERIES = [
 ];
 // ---- korea 묶음 ----
 let PACK = null, packP = null; export const packOn = () => !!PACK;
-export function loadPack() { return packP ||= import('../packs/maker.js?v=a42bf658').then(m => { PACK = m; LIVERIES.unshift(...m.LIVERIES); }).catch(e => { packP = null; throw e; }); }
+export function loadPack() { return packP ||= import('../packs/maker.js?v=2c6685c3').then(m => { PACK = m; LIVERIES.unshift(...m.LIVERIES); }).catch(e => { packP = null; throw e; }); }
 export function dropPack() { if (!PACK) return; const S = new Set(PACK.LIVERIES); for (let i = LIVERIES.length; i--;) if (S.has(LIVERIES[i])) LIVERIES.splice(i, 1); PACK = packP = null; }
 // ---- 사용자가 만든 도색 ----
 export function customLivery(o, id = 'custom', name = '나만의 도색', sub = '') { o = cleanLiv(o); return { id, name, sub, user: 1, real: [], base: o.base, belly: o.belly, bellyY: -.45, title: o.title, tc: o.tc, font: '800', fs: Math.min(1.7, 13 / Math.max(o.title.length, 7)), tAt: .165, tail: o.tail, aft: o.aft ? o.tail : null, logo: o.logo, lc: o.lc, engine: o.engine, winglet: o.tail, art: o.art }; }

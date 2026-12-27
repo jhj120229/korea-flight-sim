@@ -1,7 +1,7 @@
 // 공항 세부: 탑승교, 주기장 표시와 지상 장비, 조명탑, 유도로 표지판, 정지선, 계기착륙 안테나, 풍향대, 울타리, 터미널 앞 도로와 차량
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=a42bf658';
-import { rng, D2R, inPoly, clamp } from './geo.js?v=a42bf658';
+import { canvas, tex } from './world.js?v=2c6685c3';
+import { rng, D2R, inPoly, clamp } from './geo.js?v=2c6685c3';
 const CH = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-/'; let M;
 const h = s => new T.Color(s).toArray(), WH = h('#e9ebea'), GY = h('#9ea5aa'), DK = h('#1d2226'), GL = h('#22323e'), YL = h('#e8b21a'), OR = h('#e0601c'), RED = h('#b3261e'), BLU = h('#2a5b94'), SIL = h('#c4cacd'), BLK = h('#0f1112'), GRN = h('#3d7a4c');
 function mats() {

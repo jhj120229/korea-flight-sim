@@ -1,7 +1,7 @@
 // 승객 좌석 창가 시점: 눈 위치를 기체 단면에서 구하고, 창틀·벽·앞좌석을 바깥 화면 위에 덧그린다
 import * as T from '../lib/three.module.js';
-import { clamp, D2R } from './geo.js?v=a42bf658';
-import { section } from './aircraft.js?v=a42bf658';
+import { clamp, D2R } from './geo.js?v=2c6685c3';
+import { section } from './aircraft.js?v=2c6685c3';
 const D = .44, PITCH = .54; // 눈에서 벽까지, 창 간격 (m)
 const rr = (z, y, w, h, r, P) => { const a = w / 2, b = h / 2; P.moveTo(z - a + r, y - b); P.lineTo(z + a - r, y - b); P.quadraticCurveTo(z + a, y - b, z + a, y - b + r); P.lineTo(z + a, y + b - r); P.quadraticCurveTo(z + a, y + b, z + a - r, y + b); P.lineTo(z - a + r, y + b); P.quadraticCurveTo(z - a, y + b, z - a, y + b - r); P.lineTo(z - a, y - b + r); P.quadraticCurveTo(z - a, y - b, z - a + r, y - b); return P; };
 export class Cabin {

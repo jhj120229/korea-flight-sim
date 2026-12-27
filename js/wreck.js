@@ -1,7 +1,7 @@
 // 비행기끼리 충돌(공중·지상): 두 비행기가 닿았는지 살피고, 부서진 비행기에서 나는 불꽃과 연기를 그린다
 import * as T from '../lib/three.module.js';
-import { TYPES } from './types.js?v=a42bf658';
-import { clamp } from './geo.js?v=a42bf658';
+import { TYPES } from './types.js?v=2c6685c3';
+import { clamp } from './geo.js?v=2c6685c3';
 const v = new T.Vector3(), u = new T.Vector3(), qi = new T.Quaternion(), MAX = 3000;
 const pts = new Map(); function outline(id) { // 기체 좌표의 윤곽점 [x, y, z, 굵기]
   if (pts.has(id)) return pts.get(id); const t = TYPES[id], L = t.length, r = L * .055, o = []; for (let i = 0; i <= 14; i++) o.push([0, 0, L * (-.47 + i / 14), r]); for (const k of [-1, 1]) { for (let i = 1; i <= 8; i++) { const x = t.span / 2 * i / 8; o.push([k * x, x * .06, x * .45 - L * .04, 1]); } o.push([k * L * .13, L * .02, L * .48, .8]); } o.push([0, L * .1, L * .46, .8], [0, L * .18, L * .5, .8]); pts.set(id, o); return o;

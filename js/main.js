@@ -1,27 +1,27 @@
 import * as T from '../lib/three.module.js';
-import { World, canvas, tex, kst, sunAt } from './world.js?v=a42bf658';
-import { Airport, runwayEnds, Geo } from './airports.js?v=a42bf658';
-import { AircraftModel, parkedAircraft, SHAPE } from './aircraft.js?v=a42bf658';
-import { makeModel } from './fighter.js?v=a42bf658';
-import { parkingPlan, LIMIT } from './parked.js?v=a42bf658';
-import { LIVERIES, LOGOS, customLivery, loadPack, packOn } from './liveries.js?v=a42bf658';
-import { Gallery, saved, find, asLiv, put as keepLiv, drop, remove } from './gallery.js?v=a42bf658';
-import { Paint } from './paint.js?v=a42bf658';
-import { TYPES, GROUPS, vspeeds } from './types.js?v=a42bf658';
-import { Aircraft } from './physics.js?v=a42bf658';
-import { Autopilot } from './autopilot.js?v=a42bf658';
-import { drawHUD, drawMap } from './hud.js?v=a42bf658';
-import { AirportPicker } from './pick.js?v=a42bf658';
-import { Cabin } from './cabin.js?v=a42bf658';
-import { Cockpit } from './cockpit.js?v=a42bf658';
-import { FighterCockpit } from './fcockpit.js?v=a42bf658';
-import { Ground } from './ground.js?v=a42bf658';
-import { center, vacant } from './traffic.js?v=a42bf658';
-import { Smoke } from './wreck.js?v=a42bf658';
-import { awyText } from './airways.js?v=a42bf658';
-import { Sound } from './audio.js?v=a42bf658';
-import { Net, RELAY, HOME } from './net.js?v=a42bf658';
-import { KT, FT, NM, clamp, lerp, norm180, norm360, MAGVAR, D2R, R2D, rng, smooth, inPoly, LEAN } from './geo.js?v=a42bf658';
+import { World, canvas, tex, kst, sunAt } from './world.js?v=2c6685c3';
+import { Airport, runwayEnds, Geo } from './airports.js?v=2c6685c3';
+import { AircraftModel, parkedAircraft, SHAPE } from './aircraft.js?v=2c6685c3';
+import { makeModel } from './fighter.js?v=2c6685c3';
+import { parkingPlan, LIMIT } from './parked.js?v=2c6685c3';
+import { LIVERIES, LOGOS, customLivery, loadPack, packOn } from './liveries.js?v=2c6685c3';
+import { Gallery, saved, find, asLiv, put as keepLiv, drop, remove } from './gallery.js?v=2c6685c3';
+import { Paint } from './paint.js?v=2c6685c3';
+import { TYPES, GROUPS, vspeeds } from './types.js?v=2c6685c3';
+import { Aircraft } from './physics.js?v=2c6685c3';
+import { Autopilot } from './autopilot.js?v=2c6685c3';
+import { drawHUD, drawMap } from './hud.js?v=2c6685c3';
+import { AirportPicker } from './pick.js?v=2c6685c3';
+import { Cabin } from './cabin.js?v=2c6685c3';
+import { Cockpit, LOOK } from './cockpit.js?v=2c6685c3';
+import { FighterCockpit } from './fcockpit.js?v=2c6685c3';
+import { Ground } from './ground.js?v=2c6685c3';
+import { center, vacant } from './traffic.js?v=2c6685c3';
+import { Smoke } from './wreck.js?v=2c6685c3';
+import { awyText } from './airways.js?v=2c6685c3';
+import { Sound } from './audio.js?v=2c6685c3';
+import { Net, RELAY, HOME } from './net.js?v=2c6685c3';
+import { KT, FT, NM, clamp, lerp, norm180, norm360, MAGVAR, D2R, R2D, rng, smooth, inPoly, LEAN } from './geo.js?v=2c6685c3';
 let mine = null; // 함께 비행 중에는 방의 날씨를 쓰고, 저장은 원래 내 설정으로 한다
 const $ = i => document.getElementById(i), store = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(k === 'kfs' && mine ? { ...v, ...mine } : v)); } catch { } };
 const mobile = matchMedia('(pointer:coarse)').matches;
@@ -204,7 +204,7 @@ function freeMove(x, y, z) { const F = free; v2.set(Math.cos(F.yaw), 0, -Math.si
 function freeAim() { v1.copy(ac.pos).sub(free.p); free.yaw = Math.atan2(-v1.x, -v1.z); free.pit = Math.atan2(v1.y, Math.hypot(v1.x, v1.z)); }
 function freeHome() { const h = (ac.hdg + 215) * D2R, d = ac.t.length * 1.7; free.p.copy(ac.pos).add(v1.set(Math.sin(h) * d, d * .28, -Math.cos(h) * d)); free.last.copy(ac.pos); freeAim(); }
 function setCam(n) { if (n === 6 && !cabin.has(model.sh)) { toast(model.sh.ftr ? '전투기에는 승객 좌석이 없습니다' : '화물기에는 승객 좌석이 없습니다', 2); return; } if (n === 6) cabin.set(livery()); if (n === 5 && camMode !== 5) { if (cam.position.distanceTo(ac.pos) < 5000 && camMode !== 1) { free.p.copy(cam.position); free.last.copy(ac.pos); freeAim(); } else freeHome(); } camMode = n; flyPos = null; orb.z = 1; orb.x = orb.y = 0; updateCam(0, true); }
-function camReset() { Object.assign(orb, { a: 25, e: 14, d: 1, x: 0, y: 0, z: 1 }); cock.look[0] = 0; cock.look[1] = -8; cabin.look = [0, 0]; if (camMode === 5) freeHome(); }
+function camReset() { Object.assign(orb, { a: 25, e: 14, d: 1, x: 0, y: 0, z: 1 }); cock.look[0] = 0; cock.look[1] = LOOK; cabin.look = [0, 0]; if (camMode === 5) freeHome(); }
 const zoom = f => { if (mode === 'menu') orb.d = clamp(orb.d * f, .55, 6); else if (camMode === 0) orb.d = clamp(orb.d * f, .28, 40); else if (camMode === 5) freeMove(0, 0, Math.log(1 / f) * Math.max(15, free.p.distanceTo(ac.pos))); else orb.z = clamp(orb.z * f, .15, 1.4); };
 const pan = (dx, dy) => { if (camMode === 0) { const k = ac.t.length * orb.d * 1.7 / HH; orb.x = clamp(orb.x - dx * k, -3000, 3000); orb.y = clamp(orb.y + dy * k, -3000, 3000); } else if (camMode === 5) { const k = Math.max(20, free.p.distanceTo(ac.pos)) * 1.2 / HH; freeMove(-dx * k, dy * k, 0); } };
 const tmax = () => net.on ? 1 : ap.on && ac.agl >= 450 ? 64 : 4;
