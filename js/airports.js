@@ -1,7 +1,8 @@
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=2f74caf7';
-import { dress, nightDress } from './dressing.js?v=2f74caf7';
-import { rng, clamp, D2R, R2D, norm360, inPoly } from './geo.js?v=2f74caf7';
+import { canvas, tex } from './world.js?v=a6f270d3';
+import { dress, nightDress } from './dressing.js?v=a6f270d3';
+import { Solids } from './solid.js?v=a6f270d3';
+import { rng, clamp, D2R, R2D, norm360, inPoly } from './geo.js?v=a6f270d3';
 class Geo { // 정점 누적기
   constructor() { this.p = []; this.n = []; this.u = []; this.i = []; this.c = []; }
   v(x, y, z, nx, ny, nz, u, v, c) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); if (c) this.c.push(...c); return this.p.length / 3 - 1; }
@@ -106,13 +107,14 @@ export class Airport {
       let bx = o.reduce((a, v) => [Math.min(a[0], v.x), Math.min(a[1], v.y), Math.max(a[2], v.x), Math.max(a[3], v.y)], [1e9, 1e9, -1e9, -1e9]); const P2 = o.map(v => [v.x, v.y]); for (let i = 0; i < A / 700; i++) { const x = bx[0] + r() * (bx[2] - bx[0]), y = bx[1] + r() * (bx[3] - bx[1]); if (inPoly(x, y, P2) && !h.some(q => inPoly(x, y, q.map(v => [v.x, v.y]))) && [[9, 0], [-9, 0], [0, 9], [0, -9]].every(d => inPoly(x + d[0], y + d[1], P2))) gy.box(x, H + 2.6, -y, 4 + r() * 7, 2.4, 4 + r() * 5, r() * 3); }
       t.H = H; });
     p.hangars.forEach(t => { const A = Math.abs(T.ShapeUtils.area(t.p.map(q => new T.Vector2(...q)))), H = clamp(Math.sqrt(A) * .22, 7, 32), tmp = new Geo(), [o] = tmp.poly(t.p, t.h); hg.walls(o, 0, H, 12, 12); rf.poly(o.map(v => [v.x, v.y]), [], 20, H); t.H = H; });
-    const tw = p.towers.slice(); if (p.id === 'RKSI') tw.unshift([p.twr0[0], p.twr0[1], 100]); if (!tw.length && p.terminals.length) { const t = p.terminals.reduce((a, b) => a.p.length > b.p.length ? a : b), rr = p.runways[0], mid = [(rr.p[0] + rr.q[0]) / 2, (rr.p[1] + rr.q[1]) / 2], q = t.p.reduce((a, b) => Math.hypot(a[0] - mid[0], a[1] - mid[1]) > Math.hypot(b[0] - mid[0], b[1] - mid[1]) ? a : b), l = Math.hypot(q[0] - mid[0], q[1] - mid[1]); tw.push([q[0] + (q[0] - mid[0]) / l * 45, q[1] + (q[1] - mid[1]) / l * 45, 48]); }
+    const tw = p.towers.slice(); if (p.id === 'RKSI') tw.unshift([p.twr0[0], p.twr0[1], 100]); if (!tw.length && p.terminals.length) { const t = p.terminals.reduce((a, b) => a.p.length > b.p.length ? a : b), rr = p.runways[0], mid = [(rr.p[0] + rr.q[0]) / 2, (rr.p[1] + rr.q[1]) / 2], q = t.p.reduce((a, b) => Math.hypot(a[0] - mid[0], a[1] - mid[1]) > Math.hypot(b[0] - mid[0], b[1] - mid[1]) ? a : b), l = Math.hypot(q[0] - mid[0], q[1] - mid[1]); const a0 = Math.atan2(q[1] - mid[1], q[0] - mid[0]), clear = (x, y) => Math.min(...p.stands.map(s => { const h = s[2] * Math.PI / 180, f = clamp((s[0] - x) * Math.sin(h) + (s[1] - y) * Math.cos(h), 0, 90); return Math.hypot(s[0] - Math.sin(h) * f - x, s[1] - Math.cos(h) * f - y); }), ...p.taxi.flatMap(w => w.p.slice(1).map((c, i) => { const a = w.p[i], X = c[0] - a[0], Y = c[1] - a[1], f = clamp(((x - a[0]) * X + (y - a[1]) * Y) / (X * X + Y * Y || 1), 0, 1); return Math.hypot(a[0] + X * f - x, a[1] + Y * f - y); }))); let o = null; for (const v of [q, ...t.p]) for (const d of [0, .5, -.5, 1, -1, 1.5, -1.5, 2.2, -2.2]) { const x = v[0] + Math.cos(a0 + d) * 45, y = v[1] + Math.sin(a0 + d) * 45, c = Math.min(clear(x, y), 52); if (p.terminals.some(k => inPoly(x, y, k.p))) continue; if (!o || c > o[3] + 1) o = [x, y, 48, c]; } tw.push(o.slice(0, 3)); }
     tw.forEach(t => { const H = t[2] || 55, c = (r1, r2, h, y, mt) => { const q = new T.Mesh(new T.CylinderGeometry(r1, r2, h, 20), mt); q.position.set(t[0], y, -t[1]); g.add(q); q.castShadow = false; }; c(3.6, 4.6, H - 9, (H - 9) / 2, m.grey); c(8, 4.2, 4, H - 7.5, m.roof); c(8.6, 7.4, 4.2, H - 3.4, m.dark); c(9.2, 9.2, .8, H - .9, m.roof); c(.25, .4, 9, H + 4, m.grey); add(t[0], t[1], H + 9, RD, 1.4); });
+    const sol = this.sol = new Solids(); for (const [L, n] of [[p.terminals, '터미널'], [p.hangars, '격납고']]) for (const t of L) sol.add({ k: 'b', n, P: t.p, h: t.h, y0: 0, y1: t.H + 1.4 }); for (const t of tw) { const H = t[2] || 55; for (const [r, y0, y1] of [[4.7, 0, H - 9], [9, H - 9, H], [.5, H, H + 9]]) sol.add({ k: 'b', n: '관제탑', x: t[0], y: t[1], r, y0, y1 }); }
     [[gl, m.glass], [rf, m.roof], [hg, m.hang], [gy, m.grey], [dk, m.dark]].forEach(([G, mt]) => { const q = G.mesh(mt); q.receiveShadow = true; g.add(q); });
-    this.socks = dress(p, g, Geo, add);
+    this.socks = dress(p, g, Geo, add, sol);
     // 등화 포인트
     const geo = new T.BufferGeometry(), N = L.length, pp = new Float32Array(N * 3), cc = new Float32Array(N * 3), kk = new Float32Array(N * 2); L.forEach((l, i) => { pp.set([l[0], l[1], l[2]], i * 3); cc.set(l[3], i * 3); kk.set([l[4], l[5]], i * 2); });
-    geo.setAttribute('position', new T.BufferAttribute(pp, 3)); geo.setAttribute('color', new T.BufferAttribute(cc, 3)); geo.setAttribute('k', new T.BufferAttribute(kk, 2)); this.lm = lightMat(); const pts = new T.Points(geo, this.lm); pts.renderOrder = 20; g.add(pts);
+    geo.setAttribute('position', new T.BufferAttribute(pp, 3)); geo.setAttribute('color', new T.BufferAttribute(cc, 3)); geo.setAttribute('k', new T.BufferAttribute(kk, 2)); sol.lt = geo.attributes.k; this.lm = lightMat(); const pts = new T.Points(geo, this.lm); pts.renderOrder = 20; g.add(pts);
     const n = this.papi.length * 4, pg = new T.BufferGeometry(), a1 = new Float32Array(n * 3), a2 = new Float32Array(n * 3), a3 = new Float32Array(n * 2); let i = 0; this.papi.forEach(e => e.pp.forEach(q => { a1.set([q[0], .8, q[1]], i * 3); a2.set([1, 1, 1], i * 3); a3.set([2.4, 0], i * 2); i++; }));
     pg.setAttribute('position', new T.BufferAttribute(a1, 3)); pg.setAttribute('color', new T.BufferAttribute(a2, 3)); pg.setAttribute('k', new T.BufferAttribute(a3, 2)); this.pg = new T.Points(pg, this.lm); this.pg.renderOrder = 21; g.add(this.pg);
     this.parked = new T.Group(); g.add(this.parked); this.scene.add(g);

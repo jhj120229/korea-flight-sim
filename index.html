@@ -13,7 +13,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=2f74caf7">
+<link rel="stylesheet" href="style.css?v=a6f270d3">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -58,6 +58,7 @@
     </div>
     <div class="tab" id="t-set" hidden>
       <h3>충돌과 활주로 이탈</h3><div class="seg two" id="dmg"></div>
+      <h3>실속과 스핀</h3><div class="seg two" id="prot"></div>
       <h3>조종 방식</h3><div class="seg" id="ctlmode"></div>
       <label class="rng"><span>조종 감도</span><input type="range" id="sens" min="50" max="150" step="10"><output id="sensv"></output></label>
       <h3>계기 표시</h3><div class="seg two" id="hudm"></div>
@@ -121,7 +122,7 @@
   </div>
   <div id="mapbox" hidden><canvas id="map"></canvas><div><button id="m-me" aria-label="내 위치" title="내 위치"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/></svg></button><button id="m-big" aria-label="지도 크게" title="크게"><svg viewBox="0 0 24 24" aria-hidden="true" class="o"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="x"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button id="m-in" aria-label="확대" title="확대"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="m-out" aria-label="축소" title="축소"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div></div>
   <div id="thr"><div id="thrf"></div><div id="thrk"><b id="thrv">0</b></div><span id="revz">역추력</span></div>
-  <div id="btns"><div class="fl"><button id="b-fu" aria-label="플랩 올리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><span><i>플랩</i><b id="flv">0</b></span><button id="b-fd" aria-label="플랩 내리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><button id="b-gear"><i>기어</i><b>DN</b></button><button id="b-spl"><i>스포일러</i><b>접음</b></button><button id="b-brk"><i>브레이크</i><b>누르기</b></button></div>
+  <div id="btns"><button id="b-ms" hidden><i>미사일</i><b id="msn">0발</b></button><div class="fl"><button id="b-fu" aria-label="플랩 올리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><span><i>플랩</i><b id="flv">0</b></span><button id="b-fd" aria-label="플랩 내리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><button id="b-gear"><i>기어</i><b>DN</b></button><button id="b-spl"><i>스포일러</i><b>접음</b></button><button id="b-brk"><i>브레이크</i><b>누르기</b></button></div>
   <div id="rud"><i></i><div id="rudk"></div><span>러더</span></div>
   <div id="stick"><div id="stk"></div></div>
   <div id="dock" hidden></div>
@@ -135,6 +136,6 @@ if (window.AppVoice) { // 안드로이드 앱: 앱의 음성으로 읽는다
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak(u) { AppVoice.speak(String(u.text), u.rate || 1, u.pitch || 1); }, cancel() { AppVoice.stop(); } } });
 }
 </script>
-<script type="module" src="js/main.js?v=2f74caf7"></script>
+<script type="module" src="js/main.js?v=a6f270d3"></script>
 </body>
 </html>

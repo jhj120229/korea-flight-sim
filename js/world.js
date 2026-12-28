@@ -1,11 +1,11 @@
-import { loadAirways } from './airways.js?v=2f74caf7';
+import { loadAirways } from './airways.js?v=a6f270d3';
 import * as T from '../lib/three.module.js';
-import { Roads } from './roads.js?v=2f74caf7';
-import { Scenery } from './scenery.js?v=2f74caf7';
-import { Landmarks } from './landmarks.js?v=2f74caf7';
-import { Islands } from './islands.js?v=2f74caf7';
-import { project, clamp, lerp, smooth, inPoly, rng, LEAN } from './geo.js?v=2f74caf7';
-import { json, gz } from './get.js?v=2f74caf7';
+import { Roads } from './roads.js?v=a6f270d3';
+import { Scenery } from './scenery.js?v=a6f270d3';
+import { Landmarks } from './landmarks.js?v=a6f270d3';
+import { Islands } from './islands.js?v=a6f270d3';
+import { project, clamp, lerp, smooth, inPoly, rng, LEAN } from './geo.js?v=a6f270d3';
+import { json, gz } from './get.js?v=a6f270d3';
 // 안개를 톤매핑 이전에 적용해 하늘 지평선 색과 정확히 일치시킨다
 T.ShaderChunk.tonemapping_fragment = `
 #ifdef USE_FOG
@@ -89,6 +89,7 @@ export class World {
     // 토지피복 격자 밖(서북쪽·먼 동쪽)은 경사로 숲을 추정
     { const H = this.H, a = Math.ceil((CX0 - X0) / C), e = Math.floor((CX0 + CW * CC - X0) / C) - 1; for (let j = 1; j < (DY0 - Y0) / C; j++) for (let i = 1; i < NX - 1; i++) { if (i > a && i < e) { i = e - 1; continue; } const k = j * NX + i; fo[k] = clamp((Math.abs(H[k + 1] - H[k - 1]) + Math.abs(H[k + NX] - H[k - NX]) - 22) * 5, 0, 235); } }
     this.forest = fo; this.data = Object.values(b);
+    for (const [id, k, i, dx, dy] of [['RKNW', 'terminals', 0, -31, 16], ['ZKSD', 'hangars', 2, -15, -19]]) { const t = b[id]?.[k]?.[i]; if (t) t.p = t.p.map(q => [q[0] + dx, q[1] + dy]); } // 유도선에 바짝 붙게 그려진 건물은 날개가 지나갈 만큼 물린다
     this.data.forEach(p => { p.world = p.boundary.map(q => [q[0] + p.x, q[1] + p.y]); let r = 0; p.boundary.forEach(q => r = Math.max(r, Math.hypot(q[0], q[1]))); p.rad = r; this.flatten(p); this.pave(p); this.fillet(p); });
     this.city = CITY.map(c => ({ n: c[0], ...project(c[1], c[2]), k: c[3] }));
     this.build();

@@ -1,7 +1,7 @@
 // 함께 비행할 때 지상에서 서로 겹치지 않게 하는 규칙: 빈 주기장 고르기, 앞 비행기 뒤에 줄 서기, 교차로 양보
 // 좌표는 모두 월드 m (x 동, y 북). 상대는 net.traffic()이 돌려주는 { id, n, x, y, h, vx, vy, gs, sp, len, kind, wait, claim, path }
 // kind: 't' 자동 택싱 중, 'q' 견인 대기, 'p' 견인 중, '' 그 밖. wait: 기다리고 있는 상대의 번호. claim: 맡아 둔 주기장에 섰을 때의 기체 중심
-import { clamp, D2R } from './geo.js?v=2f74caf7';
+import { clamp, D2R } from './geo.js?v=a6f270d3';
 const H = Math.hypot;
 const near = (a, b, x, y) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return [H(a[0] + dx * t - x, a[1] + dy * t - y), t]; };
 const toLine = (L, x, y) => { let m = 1e9; for (let i = 1; i < L.length; i++) m = Math.min(m, near(L[i - 1], L[i], x, y)[0]); return m; };

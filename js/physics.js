@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from '../lib/three.module.js';
-import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=2f74caf7';
+import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=a6f270d3';
 const G = 9.80665;
 const v1 = new Vector3(), v2 = new Vector3(), F = new Vector3(), M = new Vector3(), qi = new Quaternion(), dq = new Quaternion();
 // 순항할 때 연료가 줄어드는 빠르기(kg/s)와 활공비 근사
@@ -17,6 +17,7 @@ export class Aircraft {
     this.surf = { ail: 0, elev: 0, rud: 0, steer: 0 };
     this.onGround = true; this.mainGround = true; this.compress = [0, 0, 0]; this.wheelSpin = 0;
     this.at = atmosphere(0); this.alpha = 0; this.stallAlpha = 15; this.mach = 0; this.tas = 0; this.wind = new Vector3(); this.windT = new Vector3(); this.turb = 0; this.gust = new Vector3(); this.time = 0;
+    this.sep = [0, 0]; this.spin = 0; this.buffet = 0; this.prot = false; this.bias = Math.random() < .5 ? -1 : 1; this.spun = false; // sep: 왼쪽·오른쪽 날개의 실속 정도, spin: 스핀(+ 오른쪽)
     this.crashed = null; this.events = []; this.stall = false; this.gload = 1; this.airTime = 0; this.nz = 1;
     const g = type.gear, gk = this.gk = type.mtow / 79000 * (type.ftr ? 1.5 : 1), eb = type.engB || [5.1, -2.75, -2];
     this.gears = [
@@ -32,6 +33,8 @@ export class Aircraft {
     this.tailLim = Math.atan2(type.tail[1] - g.main[1], type.tail[2] - g.main[2]) * R2D - 1.8; // 바퀴가 닿은 채 꼬리가 끌리지 않는 최대 기수각
     this.derive();
   }
+  get stalled() { return Math.max(this.sep[0], this.sep[1]) > .45; } // 한쪽이라도 실속
+  get spinning() { return Math.abs(this.spin) > .35; }
   get dry() { return this.out[0] && this.out[1]; }
   get endur() { return this.fuel / fuelRate(this.t, this.mass); } // 남은 비행시간(초)
   get low() { return !this.dry && this.endur < 900; }
@@ -90,13 +93,22 @@ export class Aircraft {
     let CL = t.CL0 + L('dCL') + t.CLa * al;
     const aStall = (clmax - t.CL0 - L('dCL')) / t.CLa;
     this.stallAlpha = aStall * R2D;
-    this.stall = !this.onGround && al > aStall - 0.03;
-    if (al > aStall) CL = Math.max(0.55, clmax - (al - aStall) * 5.5); else if (CL < -1) CL = -1;
+    // 좌우 날개를 따로 계산한다. 내려가는 날개, 바람 반대쪽 날개, 보조날개를 내린 쪽이 먼저 실속하고 그쪽으로 기운다
+    const prR = -this.w.z, yrR = -this.w.y, arm = t.span * .3 / Math.max(V, 25), S2 = this.sep, wing = [0, 0], fly = !this.onGround && V > 12;
+    if (S2[0] + S2[1] < .02 && Math.abs(this.spin) < .05 && Math.random() < dt) this.bias = Math.random() < .5 ? -1 : 1;
+    for (let i = 0; i < 2; i++) {
+      const g = i ? 1 : -1, blow = t.prop ? .07 : .02, da = clamp(g * (prR + yrR * .5) * arm, -.3, .3) - g * be * .35 - g * s.ail * .035 + g * this.bias * .02 + (this.n1[1 - i] - this.n1[i]) * blow * .5, x = al + da - aStall + (S2[i] > .5 ? .05 : 0), k = fly ? clamp(x / .075, 0, 1) : 0;
+      S2[i] += (k * k * (3 - 2 * k) - S2[i]) * Math.min(1, dt / (k > S2[i] ? S2[1 - i] > S2[i] + .1 ? 1.1 : .2 : .45));
+      const att = clamp(CL + t.CLa * da, -1, clmax), plate = 1.05 * Math.sin(2 * clamp(al + da, -1.5, 1.5)); wing[i] = att + (plate - att) * S2[i];
+    }
+    const sepA = (S2[0] + S2[1]) / 2, sepD = S2[1] - S2[0], grip = 1 - .75 * sepA; // grip: 보조날개와 승강타가 듣는 정도
+    CL = sepA > .001 ? (wing[0] + wing[1]) / 2 : clamp(CL, -1, clmax);
+    this.stall = !this.onGround && (al > aStall - .035 || sepA > .3); this.buffet = fly ? clamp((al - aStall + .05) / .06, 0, 1) * .35 + sepA * .65 : 0;
     const lift0 = t.ftr ? this.mainGround ? .35 : .06 : this.mainGround ? 0.65 : 0.38;
     CL *= 1 - lift0 * this.spoilerPos; if (this.wreck) CL *= .3;
     const ge = clamp((agl + 2) / t.span, 0.08, 1), kge = 33 * ge * ge * ge / (1 + 33 * ge * ge * ge);
     let CD = t.CD0 + L('dCD') + 0.017 * this.gearPos + 0.045 * this.spoilerPos * (this.mainGround ? 1.8 : 1) + CL * CL / (Math.PI * t.AR * 0.8) * Math.max(kge, 0.35) + 0.6 * be * be;
-    if (al > aStall) CD += (al - aStall) * 1.5; if (this.wreck) CD += .1; CD += .0012 * (this.out[0] + this.out[1]);
+    { const sn = Math.sin(clamp(al, 0, 1.57)); CD += sepA * 1.6 * sn * sn; } if (this.wreck) CD += .1; CD += .0012 * (this.out[0] + this.out[1]);
     if (t.ftr) { // 음속 근처에서 솟았다가 초음속에서 조금 줄어드는 조파 저항. 한계 속도를 넘으면 급히 커진다
       const r = clamp((mach - t.mcr - .02) / (1.08 - t.mcr), 0, 1); CD += t.wave * r * r * (3 - 2 * r) * (1 - .3 * clamp((mach - 1.15) / .8, 0, 1)) + Math.max(0, mach - t.mmo) ** 2 * 6 + t.chute * this.chute / t.S;
     } else { const mdd = (t.mcr || .78) + .01; if (mach > mdd) CD += Math.pow(mach - mdd, 2) * 14; }
@@ -127,15 +139,22 @@ export class Aircraft {
       const phi = eu.roll * D2R;
       if (Math.abs(phi) < 1.0 && V > 40) { const lt = G / V * Math.sin(phi); rc = lt * Math.cos(eu.pitch * D2R); qc += Math.min(0.12, G / V * Math.sin(phi) * Math.tan(phi)); }
       if (Math.abs(s.ail) < 0.03 && Math.abs(eu.roll) < 2.5 && !this.apOn) pc = -eu.roll * D2R * 0.5;
-      if (!t.ftr && Math.abs(eu.roll) > 67) pc -= Math.sign(eu.roll) * 0.25;
+      if (!t.ftr && Math.abs(eu.roll) > 67 && sepA < .3 && Math.abs(this.spin) < .1) pc -= Math.sign(eu.roll) * 0.25;
       if (agl < 2.5 && this.vel.y > -1) qc = Math.min(qc, (this.tailLim + agl * 2 - eu.pitch) * D2R * 1.4);
-      const lim = aStall - 0.035; if (al > lim) qc = Math.min(qc, (lim - al) * 1.6); // 실속 방지 기수 내림
+      // 손을 떼면 실속 전에 기수가 스스로 내려간다. 끝까지 당기면 실속으로 들어간다(실속 보호를 켜거나 자동조종이면 막는다)
+      const pull = this.prot || this.apOn ? 0 : s.elev > 0 ? Math.max(0, s.elev - .3) ** 2 * .56 : s.elev * .3, sp = this.spin, as = Math.abs(sp), lim = aStall - .035 + pull * (t.ftr ? 1 : .8) + clamp((as - .3) / .7, 0, 1) * (t.ftr ? .22 : .17), W = clamp(as * 1.6, 0, 1);
+      if (al > lim) qc = Math.min(qc, (lim - al) * 1.6); if (as > .02) qc += (clamp((lim - al) * 1.6, -.45, .45) - qc) * W;
+      if (sepA > .01 || as > .02) { pc *= grip * (1 - W); rc *= 1 - W; const O = sp * (t.ftr ? 1.9 : clamp(.85 * Math.sqrt(36 / t.span), .45, 1.1)); pc += O * Math.cos(al); rc += O * Math.sin(al); }
+      // 실속한 채 계속 당기면 스핀이 자란다. 초기에 놓으면 풀리고, 자란 뒤에는 반대 러더와 기수 내림이 필요하다
+      const seed = clamp(prR * .5, -.35, .35) + clamp(sepD, -1, 1) * .3, on = sepA > .5 && (s.elev > .25 || as > .5) && !this.prot && !this.apOn && !this.wreck; this.spin += ((on ? clamp(sp * 1.25 + s.rud * .95 + seed, -1, 1) : 0) - sp) * dt / (on ? 1.8 : 1.1); if (Math.abs(this.spin) < .001) this.spin = 0;
+      if (!this.spun && this.spinning) { this.spun = true; this.events.push({ k: 'spin', side: Math.sign(this.spin) }); } else if (this.spun && as < .12 && sepA < .3) { this.spun = false; this.events.push({ k: 'spinout' }); }
       if (this.wreck) { pc = this.wreck * .55; qc = clamp((-28 - eu.pitch) * .02, -.12, .12); } // 천천히 돌며 떨어진다
-    } else if (this.mainGround && s.elev >= 0.05) qc = Math.min(qc, (this.tailLim - eu.pitch) * D2R * 1.1);
+    } else if (this.spin = 0, this.spun = false, this.mainGround && s.elev >= 0.05) qc = Math.min(qc, (this.tailLim - eu.pitch) * D2R * 1.1);
     else if (this.mainGround) qc = Math.min(qc, -2.6 * D2R);
-    const aP = clamp((pc - p) * 3.2 * Math.min(1, eff * 1.6), -0.9 * eff * (man ? 7 : 1), 0.9 * eff * (man ? 7 : 1));
+    const drop = qd * t.S * t.span * .11, damp = 1 - .55 * sepA;
+    const aP = clamp(drop * (wing[0] - wing[1]) * Math.max(S2[0], S2[1]) / t.Ixx, -1.6, 1.6) + clamp((pc - p) * damp * 3.2 * Math.min(1, eff * 1.6), -0.9 * eff * (man ? 7 : 1), 0.9 * eff * (man ? 7 : 1));
     const aQ = clamp((qc - q) * 3.0 * Math.min(1, eff * 1.5), -0.36 * eff * (man ? 5 : 1), 0.36 * eff * (man ? 5 : 1));
-    const bc = s.rud * 9 * D2R, yw = t.engs === 1 || !(this.out[0] || this.out[1]) ? 0 : clamp(TL * Math.abs((t.engB || [5.1])[0]) / t.Izz, -.24 * eff, .24 * eff), aR = (rc - r) * 1.2 * Math.min(1, eff) + (be + bc) * 1.5 * eff + yw; this.asym = eff > .05 ? clamp(-yw / (13.5 * D2R * eff), -1, 1) : 0; // 한쪽 엔진만 돌면 꺼진 쪽으로 기수가 돌아간다
+    const bc = s.rud * 9 * D2R, yw = t.engs === 1 || !(this.out[0] || this.out[1]) ? 0 : clamp(TL * Math.abs((t.engB || [5.1])[0]) / t.Izz, -.24 * eff, .24 * eff), aR = (rc - r) * 1.2 * Math.min(1, eff) + (be + bc * (1 - .8 * Math.abs(this.spin))) * 1.5 * eff * (1 - .5 * sepA) + yw + clamp(drop * sepD * .3 / t.Izz, -.5, .5); this.asym = eff > .05 ? clamp(-yw / (13.5 * D2R * eff), -1, 1) : 0; // 한쪽 엔진만 돌면 꺼진 쪽으로 기수가 돌아간다
     this.w.x += aQ * dt; this.w.z += -aP * dt; this.w.y += -aR * dt;
     // 지면
     M.set(0, 0, 0);
@@ -224,7 +243,7 @@ export class Aircraft {
     this.derive();
   }
   // 다른 비행기와 충돌: 엔진이 모두 꺼지고, 공중이면 힘없이 떨어지고 지상이면 미끄러지다 선다. 계속 진행 모드여도 되돌리지 않는다
-  smash(side, by) { if (this.wreck || this.crashed) return false; this.wreck = side < 0 ? -1 : 1; this.safe = false; this.engine = [false, false]; this.wreckG = this.onGround; this.wreckT = this.time; this.vel.multiplyScalar(this.onGround ? .5 : .8); if (!this.onGround) { this.w.z -= this.wreck * .5; this.w.y += this.wreck * .15; } this.events.push({ k: 'smash', by }); return true; }
+  smash(side, by, g) { if (this.wreck || this.crashed) return false; this.wreck = side < 0 ? -1 : 1; this.safe = false; this.engine = [false, false]; this.wreckG = this.onGround; this.wreckT = this.time; this.vel.multiplyScalar(this.onGround ? .5 : .8); if (!this.onGround) { this.w.z -= this.wreck * .5; this.w.y += this.wreck * .15; } this.events.push({ k: 'smash', by, g }); return true; }
   crash(why) { // 파손되면 true. 계속 진행 모드에서는 알림만 남긴다
     if (this.safe) { if (this.time - (this.bumpT ?? -9) > 4) this.events.push({ k: 'bump', why }); this.bumpT = this.time; return false; }
     this.crashed = why; this.events.push({ k: 'crash', why }); return true; }

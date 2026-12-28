@@ -1,8 +1,8 @@
 // 전투기: 동체·흡입구·캐노피·노즐을 관 모양 부품으로 짜 맞추고, 위장색과 패널선은 셰이더로 입힌다
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=2f74caf7';
-import { clamp, lerp, D2R } from './geo.js?v=2f74caf7';
-import { AircraftModel, SHAPE, B, loft, cut } from './aircraft.js?v=2f74caf7';
+import { canvas, tex } from './world.js?v=a6f270d3';
+import { clamp, lerp, D2R } from './geo.js?v=a6f270d3';
+import { AircraftModel, SHAPE, B, loft, cut } from './aircraft.js?v=a6f270d3';
 // st: 관의 단면 [기수에서 거리 s, 좌우 x, 높이 y, 반폭, 반높이, 각진 정도(2 타원, 5 상자)]. two: 좌우 한 쌍. open: 앞이 뚫린 흡입구. sh: 앞 단면 기울기
 // wing/stab: [x, y, 앞전 s, 시위, 두께비]. fin: [x, y, 앞전 s, 시위, 두께비]. noz: [s, 길이, 반지름, x, y]
 // paint: { c: [위쪽 색 둘셋], b 아래 색, n 무늬 크기(0이면 단색), m 금속, r 레이돔 색과 끝 s, a 눈부심 막이 [s0, s1], line 패널선 }
@@ -182,7 +182,7 @@ export class Fighter extends AircraftModel {
   }
   look(l) { const p = this.sh.paint; if (l.only === 2) return p; const o = { ...p, c: [l.base, l.base], b: l.belly || l.base, n: 0, r: [l.base, -9], a: null, edge: null, m: l.metal ? .3 : .12, fin: [l.tail, l.tail] }; return o; }
   stores(sh, side, m, par, po, W, cg, add) {
-    const mis = (x, y, s, len, r, dk) => { const G = new T.Group(); G.position.set(side * x - po.x, y - po.y, s - cg - po.z); par.add(G); const q = add(new T.LatheGeometry([[.003, 0], [r * .6, r * 1.6], [r, r * 4], [r, len], [.003, len + .01]].map(v => new T.Vector2(...v)), 14), dk || m.msl, G); q.rotation.x = Math.PI / 2; for (const [z, w, l] of [[len * .16, r * 3.2, r * 2.2], [len * .88, r * 4.2, r * 4]]) for (const a of [Math.PI / 4, -Math.PI / 4]) { const f = add(new T.BoxGeometry(w * 2, .012, l), dk || m.msl, G); f.position.z = z; f.rotation.z = a; } return G; };
+    const mis = (x, y, s, len, r, dk) => { const G = new T.Group(); G.position.set(side * x - po.x, y - po.y, s - cg - po.z); par.add(G); (this.msl ||= []).push(G); const q = add(new T.LatheGeometry([[.003, 0], [r * .6, r * 1.6], [r, r * 4], [r, len], [.003, len + .01]].map(v => new T.Vector2(...v)), 14), dk || m.msl, G); q.rotation.x = Math.PI / 2; for (const [z, w, l] of [[len * .16, r * 3.2, r * 2.2], [len * .88, r * 4.2, r * 4]]) for (const a of [Math.PI / 4, -Math.PI / 4]) { const f = add(new T.BoxGeometry(w * 2, .012, l), dk || m.msl, G); f.position.z = z; f.rotation.z = a; } return G; };
     if (sh.rail) { const [x, y, s, l] = sh.rail; mis(x + .1, y, s, l, .064); }
     for (const [x, s, k] of sh.pyl || []) { const w = cut(W, clamp(x, W[0][0], W[W.length - 1][0] - .05), W[W.length - 1][0])[0], y = w[1] - w[3] * w[4] * .4, py = add(new T.BoxGeometry(.07, .26, 1.3), m.frame, par); py.position.set(side * x - po.x, y - .13 - po.y, w[2] + w[3] * .38 - cg - po.z);
       const Y = y - .3; if (k === 'aam') mis(x, Y - .06, s - .4, 2.9, .064); else if (k === 'aam2') mis(x, Y - .1, s - .8, 3.8, .1); else if (k === 'tank') { const q = add(tube([[s - 1.6, x, Y - .28, .02, .02], [s - .9, x, Y - .28, .24, .24], [s + .3, x, Y - .28, .3, .3], [s + 1.8, x, Y - .28, .24, .24], [s + 2.9, x, Y - .28, .03, .03]], cg, side, { m: 20 }), m.skin); } else if (k === 'bomb') { const q = add(tube([[s - .4, x, Y - .14, .02, .02], [s, x, Y - .14, .14, .14], [s + 1, x, Y - .14, .16, .16], [s + 1.9, x, Y - .14, .05, .05]], cg, side, { m: 14 }), m.frame); for (const a of [0, Math.PI / 2]) { const f = add(new T.BoxGeometry(.46, .015, .3), m.frame); f.position.set(side * x, Y - .14, s + 1.75 - cg); f.rotation.z = a + Math.PI / 4; } } else if (k === 'rkt') { const q = add(new T.CylinderGeometry(.2, .2, 1.6, 18), m.frame); q.rotation.x = Math.PI / 2; q.position.set(side * x, Y - .2, s + .5 - cg); const d = add(new T.CircleGeometry(.17, 18), m.dark); d.position.set(side * x, Y - .2, s - .31 - cg); d.rotation.y = Math.PI; } }

@@ -1,8 +1,8 @@
 // 여객기 조종실: 창틀, 덮개, 계기판, 가운데 조작대, 천장 패널, 조종간. 조작하는 것은 모두 실제 조작 값대로 움직인다
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=2f74caf7';
-import { pfd, nd, eicas, sys, cdu, mcp } from './mfd.js?v=2f74caf7';
-import { rng, clamp, LEAN } from './geo.js?v=2f74caf7';
+import { canvas, tex } from './world.js?v=a6f270d3';
+import { pfd, nd, eicas, sys, cdu, mcp } from './mfd.js?v=a6f270d3';
+import { rng, clamp, LEAN } from './geo.js?v=a6f270d3';
 const EYE = [-.5, .05, 0], PH = Math.PI / 2, coarse = matchMedia('(pointer:coarse)').matches, lite = coarse || LEAN; // lite: 휴대폰용 가벼운 그리기
 export const LOOK = -17; // 처음 내려다보는 각도: 밖과 계기, 조종간이 함께 보인다
 // ---- 전투기 조종석도 함께 쓰는 재질과 빛 ----
