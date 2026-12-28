@@ -1,8 +1,8 @@
 // 전투기: 동체·흡입구·캐노피·노즐을 관 모양 부품으로 짜 맞추고, 위장색과 패널선은 셰이더로 입힌다
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=a6f270d3';
-import { clamp, lerp, D2R } from './geo.js?v=a6f270d3';
-import { AircraftModel, SHAPE, B, loft, cut } from './aircraft.js?v=a6f270d3';
+import { canvas, tex } from './world.js?v=3ce1f876';
+import { clamp, lerp, D2R } from './geo.js?v=3ce1f876';
+import { AircraftModel, SHAPE, B, loft, cut } from './aircraft.js?v=3ce1f876';
 // st: 관의 단면 [기수에서 거리 s, 좌우 x, 높이 y, 반폭, 반높이, 각진 정도(2 타원, 5 상자)]. two: 좌우 한 쌍. open: 앞이 뚫린 흡입구. sh: 앞 단면 기울기
 // wing/stab: [x, y, 앞전 s, 시위, 두께비]. fin: [x, y, 앞전 s, 시위, 두께비]. noz: [s, 길이, 반지름, x, y]
 // paint: { c: [위쪽 색 둘셋], b 아래 색, n 무늬 크기(0이면 단색), m 금속, r 레이돔 색과 끝 s, a 눈부심 막이 [s0, s1], line 패널선 }

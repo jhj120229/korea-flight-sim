@@ -1,7 +1,7 @@
 // 실제 도로·철도·강: OpenStreetMap에서 만든 24km 타일을 카메라 둘레 3단계 텍스처에 그려 지형에 입힌다
 import * as T from '../lib/three.module.js';
-import { clamp, LEAN } from './geo.js?v=a6f270d3';
-import { json, gz as gz8 } from './get.js?v=a6f270d3';
+import { clamp, LEAN } from './geo.js?v=3ce1f876';
+import { json, gz as gz8 } from './get.js?v=3ce1f876';
 const gz = u => gz8(u).then(b => b.buffer);
 const X0 = -272000, Y0 = -312000, S = 24000;
 // 파일 → {c 종류, w 폭/4m, o 시작, n 점수, x, y}

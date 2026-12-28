@@ -1,7 +1,7 @@
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=a6f270d3';
-import { clamp, lerp, D2R, LEAN } from './geo.js?v=a6f270d3';
-import { drawFuselage, drawTail, LIVERIES } from './liveries.js?v=a6f270d3';
+import { canvas, tex } from './world.js?v=3ce1f876';
+import { clamp, lerp, D2R, LEAN } from './geo.js?v=3ce1f876';
+import { drawFuselage, drawTail, LIVERIES } from './liveries.js?v=3ce1f876';
 // 기체 형상 (m). s = 기수로부터의 거리
 export const SHAPE = {
   b738: { L: 38, cg: 18.65, seat: [6.2, 31.2], winY: 0.42,

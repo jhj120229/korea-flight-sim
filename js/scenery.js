@@ -1,7 +1,7 @@
 // 카메라 둘레의 입체 건물과 나무. 땅 무늬(world.js)에 그려진 건물·숲과 같은 자리에 세우고, 멀어지면 무늬로 자연스럽게 이어진다
 import * as T from '../lib/three.module.js';
-import { clamp, smooth, rng, inPoly } from './geo.js?v=a6f270d3';
-import { Buildings } from './buildings.js?v=a6f270d3';
+import { clamp, smooth, rng, inPoly } from './geo.js?v=3ce1f876';
+import { Buildings } from './buildings.js?v=3ce1f876';
 const X0 = -272000, Y0 = -312000, S = 24000, fr = v => v - Math.floor(v);
 // 화질별 [보이는 거리 m]: 60 m 넘는 빌딩, 고층, 저층, 나무 / 나무 간격
 const RAD = { sk: [10000, 13000, 16000], hi: [2400, 4200, 7000], lo: [900, 1500, 2400], tr: [650, 1000, 1500] }, GAP = [19, 15, 12.5], CELL = { sk: 2000, hi: 1000, lo: 500, tr: 500 };

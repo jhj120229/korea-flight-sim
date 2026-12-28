@@ -1,6 +1,6 @@
 // 여객기 조종실 화면: 비행 자세(PFD), 항법(ND), 엔진(EICAS), 조종면(SYS), 비행관리(CDU), 자동조종 조작반. 좌표는 모두 384×384 기준
-import { KT, FT, NM, D2R, clamp, norm360, norm180, MAGVAR } from './geo.js?v=a6f270d3';
-import { vspeeds } from './types.js?v=a6f270d3';
+import { KT, FT, NM, D2R, clamp, norm360, norm180, MAGVAR } from './geo.js?v=3ce1f876';
+import { vspeeds } from './types.js?v=3ce1f876';
 const F = (s, w = 600) => `${w} ${s}px "Helvetica Neue",Roboto,Arial,sans-serif`, GRN = '#3df06a', MAG = '#ff63f2', CYN = '#4fdcff', AMB = '#ffb21f', WH = '#f2f5f5', GRY = '#2a3036';
 const T = (g, s, x, y, c = WH, z = 14, al = 'center', w) => { g.fillStyle = c; g.font = F(z, w); g.textAlign = al; g.fillText(s, x, y); }, L = (g, c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const q of p) q.forEach((v, i) => i ? g.lineTo(...v) : g.moveTo(...v)); g.stroke(); }, clip = (g, x, y, w, h, f) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); f(); g.restore(); };
 const blank = g => { g.fillStyle = '#020304'; g.fillRect(0, 0, 384, 384); g.textBaseline = 'middle'; g.lineJoin = 'round'; };

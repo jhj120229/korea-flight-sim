@@ -1,7 +1,7 @@
 // 도색 나누기: 받은 도색 보관, 서버에서 목록 보기·받기·올리기·내리기·신고
-import { customLivery, loadPack, dropPack, packOn } from './liveries.js?v=a6f270d3';
-import { cleanLiv, text, MAX_LIV } from './livclean.js?v=a6f270d3';
-import { API } from './net.js?v=a6f270d3';
+import { customLivery, loadPack, dropPack, packOn } from './liveries.js?v=3ce1f876';
+import { cleanLiv, text, MAX_LIV } from './livclean.js?v=3ce1f876';
+import { API } from './net.js?v=3ce1f876';
 const $ = i => document.getElementById(i), KEY = 'kfsliv', MAX = 60, UP = false; // UP: 올리기를 잠시 막았다. 다시 열 때는 서버(relay-cloud/src/gallery.js)의 UP도 함께 true로
 // S.list: [{ id: 'g…'(서버) | 'm…'(이 기기), name, by, c, key(내가 올린 것) }]
 let S = []; try { S = (JSON.parse(localStorage.getItem(KEY)) || []).filter(q => /^[gm][0-9a-z]{1,12}$/.test(q?.id)).map(q => ({ id: q.id, name: text(q.name, 20) || '도색', by: text(q.by, 12), c: cleanLiv(q.c), key: q.key })); } catch { S = []; }

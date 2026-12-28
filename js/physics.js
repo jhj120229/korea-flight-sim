@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from '../lib/three.module.js';
-import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=a6f270d3';
+import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=3ce1f876';
 const G = 9.80665;
 const v1 = new Vector3(), v2 = new Vector3(), F = new Vector3(), M = new Vector3(), qi = new Quaternion(), dq = new Quaternion();
 // 순항할 때 연료가 줄어드는 빠르기(kg/s)와 활공비 근사
@@ -243,7 +243,7 @@ export class Aircraft {
     this.derive();
   }
   // 다른 비행기와 충돌: 엔진이 모두 꺼지고, 공중이면 힘없이 떨어지고 지상이면 미끄러지다 선다. 계속 진행 모드여도 되돌리지 않는다
-  smash(side, by, g) { if (this.wreck || this.crashed) return false; this.wreck = side < 0 ? -1 : 1; this.safe = false; this.engine = [false, false]; this.wreckG = this.onGround; this.wreckT = this.time; this.vel.multiplyScalar(this.onGround ? .5 : .8); if (!this.onGround) { this.w.z -= this.wreck * .5; this.w.y += this.wreck * .15; } this.events.push({ k: 'smash', by, g }); return true; }
+  smash(side, by, g, m) { if (this.wreck || this.crashed) return false; this.wreck = side < 0 ? -1 : 1; this.safe = false; this.engine = [false, false]; this.wreckG = this.onGround; this.wreckT = this.time; this.vel.multiplyScalar(this.onGround ? .5 : .8); if (!this.onGround) { this.w.z -= this.wreck * .5; this.w.y += this.wreck * .15; } this.events.push({ k: 'smash', by, g, m }); return true; }
   crash(why) { // 파손되면 true. 계속 진행 모드에서는 알림만 남긴다
     if (this.safe) { if (this.time - (this.bumpT ?? -9) > 4) this.events.push({ k: 'bump', why }); this.bumpT = this.time; return false; }
     this.crashed = why; this.events.push({ k: 'crash', why }); return true; }

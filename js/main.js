@@ -1,30 +1,30 @@
 import * as T from '../lib/three.module.js';
-import { World, canvas, tex, kst, sunAt } from './world.js?v=a6f270d3';
-import { Airport, runwayEnds, Geo } from './airports.js?v=a6f270d3';
-import { AircraftModel, parkedAircraft, SHAPE } from './aircraft.js?v=a6f270d3';
-import { makeModel } from './fighter.js?v=a6f270d3';
-import { parkingPlan, LIMIT } from './parked.js?v=a6f270d3';
-import { LIVERIES, LOGOS, customLivery, loadPack, packOn } from './liveries.js?v=a6f270d3';
-import { Gallery, saved, find, asLiv, put as keepLiv, drop, remove } from './gallery.js?v=a6f270d3';
-import { Paint } from './paint.js?v=a6f270d3';
-import { TYPES, GROUPS, vspeeds } from './types.js?v=a6f270d3';
-import { Aircraft, fuelRate } from './physics.js?v=a6f270d3';
-import { Autopilot } from './autopilot.js?v=a6f270d3';
-import { drawHUD, drawMap, fuelT, span } from './hud.js?v=a6f270d3';
-import { AirportPicker } from './pick.js?v=a6f270d3';
-import { Cabin } from './cabin.js?v=a6f270d3';
-import { Cockpit, LOOK, power } from './cockpit.js?v=a6f270d3';
-import { FighterCockpit } from './fcockpit.js?v=a6f270d3';
-import { Ground } from './ground.js?v=a6f270d3';
-import { center, vacant } from './traffic.js?v=a6f270d3';
-import { Smoke, collide } from './wreck.js?v=a6f270d3';
-import { Hits, body, inBody } from './solid.js?v=a6f270d3';
-import { Blast } from './blast.js?v=a6f270d3';
-import { Missiles } from './missile.js?v=a6f270d3';
-import { awyText } from './airways.js?v=a6f270d3';
-import { Sound } from './audio.js?v=a6f270d3';
-import { Net, RELAY, HOME } from './net.js?v=a6f270d3';
-import { KT, FT, NM, clamp, lerp, norm180, norm360, MAGVAR, D2R, R2D, rng, smooth, inPoly, LEAN } from './geo.js?v=a6f270d3';
+import { World, canvas, tex, kst, sunAt } from './world.js?v=3ce1f876';
+import { Airport, runwayEnds, Geo } from './airports.js?v=3ce1f876';
+import { AircraftModel, parkedAircraft, SHAPE } from './aircraft.js?v=3ce1f876';
+import { makeModel } from './fighter.js?v=3ce1f876';
+import { parkingPlan, LIMIT } from './parked.js?v=3ce1f876';
+import { LIVERIES, LOGOS, customLivery, loadPack, packOn } from './liveries.js?v=3ce1f876';
+import { Gallery, saved, find, asLiv, put as keepLiv, drop, remove } from './gallery.js?v=3ce1f876';
+import { Paint } from './paint.js?v=3ce1f876';
+import { TYPES, GROUPS, vspeeds } from './types.js?v=3ce1f876';
+import { Aircraft, fuelRate } from './physics.js?v=3ce1f876';
+import { Autopilot } from './autopilot.js?v=3ce1f876';
+import { drawHUD, drawMap, fuelT, span } from './hud.js?v=3ce1f876';
+import { AirportPicker } from './pick.js?v=3ce1f876';
+import { Cabin } from './cabin.js?v=3ce1f876';
+import { Cockpit, LOOK, power } from './cockpit.js?v=3ce1f876';
+import { FighterCockpit } from './fcockpit.js?v=3ce1f876';
+import { Ground } from './ground.js?v=3ce1f876';
+import { center, vacant } from './traffic.js?v=3ce1f876';
+import { Smoke, collide } from './wreck.js?v=3ce1f876';
+import { Hits, body, inBody } from './solid.js?v=3ce1f876';
+import { Blast } from './blast.js?v=3ce1f876';
+import { Missiles } from './missile.js?v=3ce1f876';
+import { awyText } from './airways.js?v=3ce1f876';
+import { Sound } from './audio.js?v=3ce1f876';
+import { Net, RELAY, HOME } from './net.js?v=3ce1f876';
+import { KT, FT, NM, clamp, lerp, norm180, norm360, MAGVAR, D2R, R2D, rng, smooth, inPoly, LEAN } from './geo.js?v=3ce1f876';
 let mine = null; // 함께 비행 중에는 방의 날씨를 쓰고, 저장은 원래 내 설정으로 한다
 const $ = i => document.getElementById(i), store = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(k === 'kfs' && mine ? { ...v, ...mine } : v)); } catch { } };
 const mobile = matchMedia('(pointer:coarse)').matches;
@@ -126,13 +126,13 @@ function gate(p) {
 }
 // 두 사람이 동시에 시작해 자리가 겹치면 나중에 들어온 사람이 옮긴다
 let unT = 0, unC = 0; function unstack() {
-  if (mode === 'fly' && net.id && !ac.onGround && (flight.st === 'air' || flight.st === 'final') && flight.t0 < 6 && [...net.men.values()].some(p => p.on && p.id < net.id && !(p.s[25] & 1) && p.pos.distanceTo(ac.pos) < 110)) return start({ start: flight.st });
+  if (mode === 'fly' && net.id && !ac.onGround && !ac.wreck && !ac.crashed && (flight.st === 'air' || flight.st === 'final') && flight.t0 < 6 && [...net.men.values()].some(p => p.on && p.id < net.id && !(p.s[25] & 1) && p.pos.distanceTo(ac.pos) < 110 && Math.hypot(p.s[4] - ac.vel.x, p.s[5] - ac.vel.y, p.s[6] - ac.vel.z) < 40)) return start({ start: flight.st }); // 나란히 겹쳐 시작했을 때만. 마주 오는 상대는 충돌이다
   if (mode !== 'fly' || !net.id || !ac.onGround || ac.gs > .5 || ac.wreck || ac.crashed || (unT -= 1) > 0) return; const men = net.traffic().filter(q => q.id < net.id), sp = ac.t.span;
   if (flight.st === 'gate' && !flight.pushed && flight.hold) { if (flight.t0 > 25) return; if (vacant(flight.hold, sp, men, 2)) return; const p = flight.dr.apt; unT = 2; gnd.reset(); if (!gate(p)) { start({ start: 'rwy' }); return toast('빈 주기장이 없어 활주로에서 시작합니다', 4); } for (const A of apts) if (A.g && A.p === p) parkPlanes(A); place(); chase.set(0, 0, 0); updateCam(0, true); toast(`다른 비행기와 겹치지 않게 ${flight.sref ? flight.sref + '번 ' : '다른 '}주기장으로 옮겼습니다`, 4); buttons(); }
-  else if (flight.st === 'rwy' && flight.t0 < 12 && men.some(q => Math.hypot(q.x - ac.pos.x, q.y + ac.pos.z) < 60)) { unT = 2; start({ start: 'rwy' }); }
+  else if (flight.st === 'rwy' && flight.t0 < 12 && men.some(q => q.gs < 1 && Math.hypot(q.x - ac.pos.x, q.y + ac.pos.z) < 60)) { unT = 2; start({ start: 'rwy' }); }
 }
 function start(o = {}) {
-  let fAir = 0, full = false; smoke.clear(); blast.clear(); dying = null; hits.reset(); for (const A of apts) A.sol?.restore(); for (const p of net.men.values()) { p.hit = null; p.apart = false; } $('talk').innerHTML = ''; net.send({ t: 'info', info: netInfo() });
+  let fAir = 0, full = false; smoke.clear(); blast.clear(); dying = null; hits.reset(); for (const A of apts) A.sol?.restore(); $('b-ms').classList.remove('lock'); seek = 0; for (const p of net.men.values()) { p.hit = null; p.apart = false; } $('talk').innerHTML = ''; net.send({ t: 'info', info: netInfo() });
   const t = TYPES[cfg.type], dr = ends[cfg.dep].find(e => e.id === cfg.depr), ar = ends[cfg.arr].find(e => e.id === cfg.arrr), fr = cfg.fmode === 'free'; let st = o.start || cfg.start; setModel(); mis.load(model, t); env(); ac = new Aircraft(t, world); ac.safe = !cfg.dmg; ac.prot = cfg.prot; ap = new Autopilot(ac); setWind(true); envHome(true); const crz = Math.min(cfg.crz, t.ceil || 99999), tank = f => { ac.fuel = cfg.fuel ? t.maxFuel * clamp(cfg.fuel, 1, 100) / 100 : autoFuel(t, f); ac.payload = loadFor(t, ac.fuel); }; tank(false);
   gnd.reset(); gnd.ask = false; gnd.told = ''; flight = { st, free: fr, dr, ar: fr ? null : ar, t0: 0, stand: null, touch: null, bounce: 0, v: vspeeds(t, ac.mass), max: 0, fuel0: ac.fuel, said: {}, dist: 0 }; const gy = -t.gear.main[1] - .2;
   if (st === 'gate' && !gate(dr.apt)) { st = flight.st = 'rwy'; if (dr.apt.stands.length && net.on) full = true; }
@@ -239,7 +239,7 @@ function startPush(chain) { // 주기장에서는 자동으로 밀고 방향까�
 function taxiOff() { gnd.chain = 0; if (!gnd.auto) return; gnd.auto = false; ac.ctl.throttle = 0; toast('자동 택싱 해제. 직접 조종하세요', 2.5); buttons(); }
 function apOff() { if (ap && ap.on) { ap.engage(false); ap.autoConfig = ap.vnav = false; ac.apOn = false; toast('자동조종 해제', 2); snd.apOff(); buttons(); } }
 const act = {
-  fire() { const r = mis.fire(ac); if (r === true) { snd.knock(160, .5, .12); buttons(); } else if (r) toast(r, 2); },
+  fire() { const r = mis.fire(ac); if (r === true) { shot(mis.last()); snd.knock(160, .5, .12); buttons(); } else if (r) toast(r, 2); },
   taxi() { if (gnd.auto) return taxiOff(); if (!ac.onGround || ac.gs > 24) return toast('지상에서 천천히 움직일 때 켤 수 있습니다', 2.5); if (!cfg.fm) { cfg.fm = true; save('kfs', cfg); } if (gnd.pushP) { gnd.chain = gnd.chain ? 0 : 1; toast(gnd.chain ? '견인이 끝나면 자동 택싱으로 이어집니다' : '견인만 하고 멈춥니다', 2.5); return buttons(); } if (ac.ctl.push) return toast('후방 견인을 먼저 멈추세요', 2.5); if (flight.st === 'gate' && !flight.pushed && !flight.touch) return startPush(true); if (gnd.done) gnd.reset(); gnd.ask = true; if (ap.on) { ap.engage(false); ap.autoConfig = ap.vnav = false; ac.apOn = false; } ap.at = false; gnd.startAuto(ac); toast('자동 택싱을 시작합니다. 러더나 브레이크를 쓰면 풀립니다', 3); buttons(); },
   fm() { cfg.fm = !cfg.fm; save('kfs', cfg); gnd.reset(); gnd.ask = cfg.fm; taxiOff(); toast('유도차 ' + (cfg.fm ? '켬' : '끔'), 1.5); },
   fu() { const c = ac.ctl; if (c.flap > 0) c.flap--; }, fd() { const c = ac.ctl; if (c.flap < ac.t.flaps.length - 1) { if (ac.ias / KT > ac.t.flaps[c.flap + 1].vfe && !ac.onGround) toast(`속도를 ${ac.t.flaps[c.flap + 1].vfe}노트 아래로 줄이세요`, 2); else c.flap++; } },
@@ -310,7 +310,7 @@ function events() {
     if (e.k === 'spin') { tscale = 1; ap.at = ap.vnav = ap.autoConfig = false; tipT = 0; toast(`${e.side > 0 ? '오른쪽' : '왼쪽'} 스핀에 빠졌습니다`, 3); buttons(); }
     if (e.k === 'spinout') { tipT = 0; toast('회전이 멈췄습니다. 수평으로 만들고 천천히 당기세요', 4); }
     if (e.k === 'relight') { flight.dryN = false; snd.click(900, .3); toast('연료가 들어와 엔진이 다시 켜집니다', 3); }
-    if (e.k === 'smash') { tscale = 1; smashFx(e); if (ap.on) { ap.engage(false); } ap.at = false; paused = false; $('pause').hidden = true; toast(e.g ? '세워 둔 비행기와 부딪쳤습니다' : `${e.by}님의 비행기와 부딪쳤습니다. 엔진이 모두 꺼졌습니다`, 6); buttons(); }
+    if (e.k === 'smash') { tscale = 1; smashFx(e); if (ap.on) { ap.engage(false); } ap.at = false; paused = false; $('pause').hidden = true; toast(e.g ? '세워 둔 비행기와 부딪쳤습니다' : e.m ? `${e.by}님의 미사일에 맞았습니다. 엔진이 모두 꺼졌습니다` : `${e.by}님의 비행기와 부딪쳤습니다. 엔진이 모두 꺼졌습니다`, 6); buttons(); }
     if (e.k === 'bump') { snd.thump(900); if (tscale > 4) tscale = 1; toast(e.why + '. 계속 진행합니다' + (ac.gearPos < .5 && ac.agl < 5 ? '. 멈춘 뒤 기어를 내리면 다시 이륙할 수 있습니다' : ''), 4); }
     if (e.k === 'crash') { snd.thump(1500); tscale = 1; crashFx(e.why); if (ac.wreck) { die('기체 파손', ac.wreckG ? '지상에서 다른 비행기와 부딪쳤습니다' : '다른 비행기와 부딪쳐 추락했습니다'); continue; } flight.touch && !flight.done && ac.airTime < 5 ? die('기체 파손: 활주로 이탈', '활주로를 벗어나 기체가 파손됐습니다. 접근 속도를 줄이고, 뒷바람이 부는 방향은 피하세요') : die('기체 파손', e.why + (ac.spinning ? '. 스핀에서 빠져나오지 못했습니다' : ac.stalled ? '. 실속한 상태였습니다' : '') + (ac.dry ? '. 연료가 떨어져 엔진이 꺼진 상태였습니다' : '')); }
   }
@@ -341,7 +341,7 @@ function crashFx(why) {
   if (v > 70 || high && v > 12) { flight.gone = true; orb.d = 2.1; orb.e = 24; } else { blast.char(model.group, 1); const w = ac.t.span * .16; for (const q of [-1, 1]) { v1.set(q * w, 0, 1).applyQuaternion(ac.q).add(ac.pos); blast.burn(v1, k * .6, 80, 3); } } snd.boom(); blast.jolt(p, cam, 1.2);
 }
 function report(t, why, s, rows) { paused = !net.on || !!why; $('r-t').textContent = t; $('r-t').classList.toggle('red', !!why); $('r-b').innerHTML = why ? `<p>${why}</p>` : `<div class="sc">${s}점</div><dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`; $('r-go').hidden = !!why; $('report').hidden = false; }
-let wt = 0; function warnings(dt) { const a = ac, k = a.ias / KT, f = a.t.flaps[Math.ceil(a.flapPos)]; let w = ''; if (a.wreck || a.crashed) w = '기체 파손'; else if (!a.onGround) { const g = a.agl / FT; if (a.spinning) w = '스핀'; else if (a.stall) w = '실속'; else if (a.vel.y < -7 && a.agl < -a.vel.y * 11 && !(ap.ils()?.valid && a.vel.y > -7.5)) w = '강하율 초과. 기수를 올리세요'; else if (Math.abs(a.roll) > 45 && !a.t.ftr) w = '과도한 경사'; else if (k > a.t.vmo + 4 || a.mach > a.t.mmo + .02) w = '속도 초과'; else if (k > f.vfe + 6) w = '플랩 제한속도 초과'; else if (a.gearPos > .1 && k > (a.t.ftr ? 305 : 275)) w = '기어 제한속도 초과'; else if (g < 700 && a.vel.y < -1 && a.gearPos < .9) w = '기어를 내리세요'; else if (a.dry) w = '엔진 정지, 연료 고갈'; else if (a.out[0] || a.out[1]) w = `${a.out[0] ? '왼쪽' : '오른쪽'} 엔진 정지`; } if ($('warn').textContent !== w) $('warn').textContent = w; if (w && (wt -= dt) < 0) { const st = w === '실속' || w === '스핀'; st ? snd.shaker() : snd.beep(640, .16, 2); wt = st ? .9 : w.includes('엔진') ? 7 : 1.4; } const S = flight.said, v = flight.v; if (a.onGround && a.ctl.throttle > .5) { if (k > v.v1 && !S.v1 && !a.t.ftr) { S.v1 = 1; snd.say('V one'); } if (k > v.vr && !S.vr) { S.vr = 1; snd.say('rotate'); } } if (a.gs < 20) flight.said = {}; }
+let wt = 0; function warnings(dt) { const a = ac, k = a.ias / KT, f = a.t.flaps[Math.ceil(a.flapPos)]; let w = ''; if (a.wreck || a.crashed) w = '기체 파손'; else if (inbound()) w = a.onGround ? '미사일 접근' : '미사일 접근. 급히 방향을 바꾸세요'; else if (!a.onGround) { const g = a.agl / FT; if (a.spinning) w = '스핀'; else if (a.stall) w = '실속'; else if (a.vel.y < -7 && a.agl < -a.vel.y * 11 && !(ap.ils()?.valid && a.vel.y > -7.5)) w = '강하율 초과. 기수를 올리세요'; else if (Math.abs(a.roll) > 45 && !a.t.ftr) w = '과도한 경사'; else if (k > a.t.vmo + 4 || a.mach > a.t.mmo + .02) w = '속도 초과'; else if (k > f.vfe + 6) w = '플랩 제한속도 초과'; else if (a.gearPos > .1 && k > (a.t.ftr ? 305 : 275)) w = '기어 제한속도 초과'; else if (g < 700 && a.vel.y < -1 && a.gearPos < .9) w = '기어를 내리세요'; else if (a.dry) w = '엔진 정지, 연료 고갈'; else if (a.out[0] || a.out[1]) w = `${a.out[0] ? '왼쪽' : '오른쪽'} 엔진 정지`; } if ($('warn').textContent !== w) $('warn').textContent = w; if (w && (wt -= dt) < 0) { const st = w === '실속' || w === '스핀'; st ? snd.shaker() : snd.beep(640, .16, 2); wt = st ? .9 : w[0] === '미' ? .45 : w.includes('엔진') ? 7 : 1.4; } const S = flight.said, v = flight.v; if (a.onGround && a.ctl.throttle > .5) { if (k > v.v1 && !S.v1 && !a.t.ftr) { S.v1 = 1; snd.say('V one'); } if (k > v.vr && !S.vr) { S.vr = 1; snd.say('rotate'); } } if (a.gs < 20) flight.said = {}; }
 // ---------- 루프 ----------
 // 건물, 탑승교, 지상 장비, 시내 고층 건물, 세워 둔 비행기와 닿았는지 기체 전체 모양으로 살핀다
 const hits = new Hits(world, apts), pv = { vel: new T.Vector3(), pos: new T.Vector3(), q: new T.Quaternion(), type: '' };
@@ -369,7 +369,7 @@ let mapN = 0;
 // ---------- 함께 비행 ----------
 const ENVK = ['hr', 'doy', 'cloud', 'vis', 'wdir', 'wspd', 'turb'], netInfo = () => ({ type: cfg.type, liv: cfg.liv[0] === 'm' && find(cfg.liv) ? 'custom' : cfg.liv, c: (q => q && { ...q, art: undefined })(cfg.liv === 'custom' ? cfg.c : find(cfg.liv)?.c) });
 const net = new Net({
-  scene, info: netInfo, plan: () => gnd.plan(ac, flight.st === 'gate' && !flight.pushed && !flight.touch && flight.hold), land: () => land, flying: () => mode === 'fly', env: () => Object.fromEntries(ENVK.map(k => [k, cfg[k]])), ui: () => mpUI(),
+  scene, info: netInfo, plan: () => gnd.plan(ac, flight.st === 'gate' && !flight.pushed && !flight.touch && flight.hold), land: () => land, blown: () => !!(ac.crashed && flight.blown), gone: () => !!flight.gone, flying: () => mode === 'fly', env: () => Object.fromEntries(ENVK.map(k => [k, cfg[k]])), ui: () => mpUI(),
   joined(back) { if (back) { net.note('다시 연결됐습니다'); return; } mine = { ...Object.fromEntries(ENVK.map(k => [k, cfg[k]])), depr: cfg.depr, arrr: cfg.arrr }; mineClock = clock; unread = 0; drawn = performance.now(); bgRun(true); tscale = 1; mpHome(); menu(); },
   left(why) { if (mine) { Object.assign(cfg, mine); mine = null; clock = mineClock; if (clock) nowK(); env(); if (mode === 'fly') setWind(); } bgRun(false); $('mppop').hidden = true; if (why && mode === 'fly') toast(why + '. 혼자 계속 비행합니다', 5); if (mode !== 'load') menu(); if (world.data) for (const A of apts) A.parked?.children.forEach(g => g.visible = true); world.peers = null; },
   setEnv(e) { // 방장의 시각과 날씨. 이상한 값은 버린다
@@ -384,23 +384,40 @@ const smoke = new Smoke(scene), blast = new Blast(scene, smoke, (x, z) => world.
 // ---------- 미사일 ----------
 const mis = new Missiles(scene, smoke, {
   launch() { snd.launch(); }, hit(a, b, m) {
+    if (net.on && !m.ghost) for (const p of net.men.values()) if (p.on && p.s && !p.late && !(p.s[25] & 128) && p.pos.distanceTo(b) < 90) for (let i = 0; i < 6; i++) { v1w.copy(a).lerp(b, i / 5).sub(p.pos).applyQuaternion(q3.copy(p.q).invert()); if (inBody(body(p.look.type), v1w.x, v1w.y, v1w.z, 5)) return { p: a.clone().lerp(b, i / 5), man: p, air: true }; } // 근접 신관
     for (const f of [.5, 1]) { v1w.copy(a).lerp(b, f); const y = world.groundHeight(v1w.x, v1w.z); if (v1w.y <= y) { v1w.y = y; return { p: v1w.clone() }; } if (v1w.y > y + 640) continue; const s = (m.H ||= new Hits(world, apts)).point(v1w.x, -v1w.z, v1w.y); if (s) return { p: a.clone(), s };
       for (const A of apts) if (A.g?.visible && A.parked && Math.abs(A.p.x - v1w.x) < A.p.rad && Math.abs(A.p.y + v1w.z) < A.p.rad && v1w.y < A.p.elev + 40) for (const g of A.parked.children) { if (!g.visible || !g.userData.k) continue; const x = v1w.x - A.p.x - g.position.x, z = v1w.z + A.p.y - g.position.z; if (x * x + z * z > 3600) continue; pw.set(x, v1w.y - A.p.elev - g.position.y, z).applyQuaternion(q3.copy(g.quaternion).invert()); if (inBody(body(g.userData.k[1]), pw.x, pw.y, pw.z, .8)) return { p: v1w.clone(), g, A }; } } return null;
   }, boom(p, m, e) {
     const y = world.groundHeight(p.x, p.z), wet = !e.s && !e.g && !e.air && world.isWater(p.x, p.z), d = cam.position.distanceTo(p); if (wet) blast.water(p, .8); blast.boom(p, v1w.copy(m.v).multiplyScalar(.12), wet ? .4 : .6, { air: e.air || p.y - y > 12, fire: e.air || wet ? 0 : 45, n: e.air ? 6 : 14 }); snd.blast(d); blast.jolt(p, cam, .7);
-    if (e.g && !e.g.userData.gone) { burnParked(e.g, e.A, v1w.multiplyScalar(.5)); toast(`명중: ${TYPES[e.g.userData.k[1]].short || TYPES[e.g.userData.k[1]].name}`, 2.5); } else if (e.s) { if (e.s.k === 'g') gnd.sols(world.airportAt(p.x, p.z))?.hide(e.s); toast(`명중: ${e.s.n}`, 2); }
+    if (e.man) { const q = e.man, dead = q.s[25] & 96; net.send({ t: 's', d: ['h', m.id, q.id, ...p.toArray().map(v => Math.round(v * 10) / 10)] }); if (!dead) toast(`명중: ${q.name}님`, 3); }
+    if (e.g && !e.g.userData.gone) { burnParked(e.g, e.A, v1w.multiplyScalar(.5)); if (!m.ghost) toast(`명중: ${TYPES[e.g.userData.k[1]].short || TYPES[e.g.userData.k[1]].name}`, 2.5); } else if (e.s) { if (e.s.k === 'g') gnd.sols(world.airportAt(p.x, p.z))?.hide(e.s); if (!m.ghost) toast(`명중: ${e.s.n}`, 2); }
   } }), pw = new T.Vector3(), q3 = new T.Quaternion(); let seek = 0, tgts = [];
+// ---------- 함께 비행: 서로 공격 ----------
+// 쏜 사람의 화면에서 맞으면 맞은 것이다. 받는 쪽은 쐈다는 알림이 먼저 온 미사일 하나에 한 번만, 가까운 곳에서 쏜 것만 믿는다
+const lock = p => { const n = p.leap; return { man: p, g: p, p: p.pos, gone: () => !p.on || p.leap !== n || !!(p.s[25] & 96) }; }, inbound = () => net.on && mis.L.some(m => m.ghost && m.tgt?.me && m.sp);
+function shot(m) { if (!net.on || !m) return; const r = (v, k) => Math.round(v * k) / k; net.send({ t: 's', d: ['m', m.id, ...m.p.toArray().map(v => r(v, 10)), ...m.q.toArray().map(v => r(v, 1e4)), ...m.v.toArray().map(v => r(v, 10)), m.tgt?.man?.id || 0] }); }
+function war(hidden) {
+  const now = performance.now(), fly = mode === 'fly'; for (const p of net.men.values()) {
+    const S = p.shots.splice(0), C = p.claims.splice(0); if (net.mute.has(p.name)) continue; // 차단한 사람은 나를 맞힐 수 없다
+    for (const d of S) { const at = new T.Vector3(d[2], d[3], d[4]); if (!p.on || at.distanceTo(p.pos) > 3000) continue; p.rec.set(d[1], { t: now, at, f: flight }); if (p.rec.size > 16) p.rec.delete(p.rec.keys().next().value); if (hidden || !fly) continue; const f = flight, q = net.men.get(d[12]); mis.ghost(d, p.id, d[12] === net.id ? { me: true, p: ac.pos, gone: () => flight !== f || ac.crashed } : q ? lock(q) : null); if (at.distanceTo(cam.position) < 2500) snd.launch(); }
+    for (const d of C) { const r = p.rec.get(d[1]); if (!r || r.used || now - r.t > 36000) continue; r.used = 1; const me = d[2] === net.id, q = me ? null : net.men.get(d[2]), ok = me && fly && r.f === flight && flight.t0 > 5 && !ac.wreck && !ac.crashed && r.at.distanceTo(ac.pos) < 20000; if (!hidden && fly) mis.verdict(p.id, d[1], me ? ac.pos : new T.Vector3(d[3], d[4], d[5])); if (!ok) { if (q) net.note(`${p.name}님이 ${q.name}님을 맞혔습니다`); continue; }
+      if (ac.smash(Math.random() < .5 ? -1 : 1, p.name, null, true)) { net.note(`${p.name}님의 미사일에 맞았습니다`); wrecked(); } }
+  }
+}
+function wrecked() { gnd.auto = false; gnd.pushP = null; gnd.chain = 0; gnd.ask = false; ac.ctl.push = 0; events(); }
 function arm(dt) {
-  if (!ac.t.ftr) return; if ((seek -= dt) < 0) { seek = .2; tgts = []; for (const A of apts) if (A.g?.visible && A.parked && Math.hypot(A.p.x - ac.pos.x, A.p.y + ac.pos.z) < 14000) for (const g of A.parked.children) if (g.visible && g.userData.k && !g.userData.gone) tgts.push({ g, p: new T.Vector3(A.p.x + g.position.x, A.p.elev + g.position.y, g.position.z - A.p.y), gone: () => g.userData.gone || !g.parent }); const o = mis.tgt?.g; mis.aim(ac, tgts); $('b-ms').classList.toggle('lock', !!mis.tgt); if (mis.tgt && mis.tgt.g !== o) snd.beep(1320, .07, 2, .06); } mis.update(dt, ac);
+  if (ac.t.ftr && (seek -= dt) < 0) { seek = .2; tgts = []; for (const A of apts) if (A.g?.visible && A.parked && Math.hypot(A.p.x - ac.pos.x, A.p.y + ac.pos.z) < 14000) for (const g of A.parked.children) if (g.visible && g.userData.k && !g.userData.gone) tgts.push({ g, p: new T.Vector3(A.p.x + g.position.x, A.p.elev + g.position.y, g.position.z - A.p.y), gone: () => g.userData.gone || !g.parent }); if (net.on) for (const p of net.men.values()) if (p.on && p.s && !p.late && !(p.s[25] & 96)) tgts.push(lock(p)); const o = mis.tgt?.g; mis.aim(ac, tgts); $('b-ms').classList.toggle('lock', !!mis.tgt); if (mis.tgt && mis.tgt.g !== o) snd.beep(1320, .07, 2, .06); } mis.update(dt, ac);
 }
 function wreckStep(dt, hidden) {
-  const fly = mode === 'fly'; if (net.on && fly) { const h = net.bump(ac, dt, flight.t0 > 3, gnd.auto && gnd.M.pass); if (h && ac.smash(h.side, h.n)) { gnd.auto = false; gnd.pushP = null; gnd.chain = 0; gnd.ask = false; ac.ctl.push = 0; events(); } } if (hidden || !fly) return;
+  const fly = mode === 'fly'; if (net.on && fly) { const h = net.bump(ac, dt, flight.t0 > 3, gnd.auto && gnd.M.pass); if (h && ac.smash(h.side, h.n)) wrecked(); } if (hidden || !fly) return;
   if (flight.mist && !paused) for (const i of [0, 1]) if (flight.mist[i] > 0) { flight.mist[i] -= dt; if (ac.gs > 15) smoke.engine(ac, i, true, dt); }
-  if (ac.wreck) smoke.trail('me', ac.t.id, ac.pos, ac.q, ac.crashed ? { x: 0, y: 0, z: 0 } : ac.vel, dt, !!ac.crashed); if (net.on) for (const p of net.wrecks()) { v1w.set(p.s[4], p.s[5], p.s[6]); if (!p.boom) { p.boom = 1; blast.boom(p.pos, v1w, big1(TYPES[p.look.type].length), { air: !p.late, fire: 0 }); snd.blast(cam.position.distanceTo(p.pos)); } smoke.trail(p.id, p.look.type, p.pos, p.q, v1w, dt, !!p.late); } if (net.on) for (const p of net.men.values()) if (p.boom && p.on && !(p.s[25] & 32)) p.boom = 0;
+  if (ac.wreck) smoke.trail('me', ac.t.id, ac.pos, ac.q, ac.crashed ? { x: 0, y: 0, z: 0 } : ac.vel, dt, !!ac.crashed); if (net.on) for (const p of net.men.values()) { if (!p.on || !p.s) continue; const f = p.s[25], n = f & 64 ? 2 : f & 32 ? 1 : 0; p.boom ??= n; if (n < p.boom) { p.boom = n; net.drop(p); p.on = true; } v1w.set(p.s[4], p.s[5], p.s[6]);
+    if (n > p.boom) { p.boom = n; const k = big1(TYPES[p.look.type].length), low = p.pos.y - world.groundHeight(p.pos.x, p.pos.z) < 14, wet = low && world.isWater(p.pos.x, p.pos.z); if (wet) blast.water(p.pos, k); blast.boom(p.pos, v1w, k, { air: !low, fire: low && !wet ? 80 : 0 }); if (p.model) blast.char(p.model.group, n > 1 ? 1 : .5); const d = cam.position.distanceTo(p.pos); snd.blast(d); blast.jolt(p.pos, cam, k); } // 상대가 터지는 모습
+    if (f & 32 && !(f & 128)) smoke.trail(p.id, p.look.type, p.pos, p.q, v1w, dt, !!p.late); }
   blast.update(dt, cam); snd.fire(blast.near); smoke.update(dt, ac.wind, R.domElement.height, world.night);
 }
 const v1w = new T.Vector3(); function netStep(dt, hidden) {
-  if (!net.on) return; net.update(mode === 'fly' ? ac : null, dt, { now: last, time, night: world.night, cam: cam.position, acc, hidden }); if ((unC -= dt) < 0) { unC = 1; unstack(); } if (hidden) return;
+  if (!net.on) return; net.update(mode === 'fly' ? ac : null, dt, { now: last, time, night: world.night, cam: cam.position, acc, hidden }); if ((unC -= dt) < 0) { unC = 1; unstack(); } war(hidden); if (hidden) return;
   world.peers = net.marks(); if ((parkT -= dt) < 0) { parkT = 1; net.clearParked(apts); if (mode === 'fly' ? !$('mppop').hidden : !$('t-mp').hidden) mpMen(); }
   if (mpT && performance.now() > mpT) talkTrim();
 }

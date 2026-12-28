@@ -1,8 +1,8 @@
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=a6f270d3';
-import { dress, nightDress } from './dressing.js?v=a6f270d3';
-import { Solids } from './solid.js?v=a6f270d3';
-import { rng, clamp, D2R, R2D, norm360, inPoly } from './geo.js?v=a6f270d3';
+import { canvas, tex } from './world.js?v=3ce1f876';
+import { dress, nightDress } from './dressing.js?v=3ce1f876';
+import { Solids } from './solid.js?v=3ce1f876';
+import { rng, clamp, D2R, R2D, norm360, inPoly } from './geo.js?v=3ce1f876';
 class Geo { // 정점 누적기
   constructor() { this.p = []; this.n = []; this.u = []; this.i = []; this.c = []; }
   v(x, y, z, nx, ny, nz, u, v, c) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); if (c) this.c.push(...c); return this.p.length / 3 - 1; }

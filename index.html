@@ -13,7 +13,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=a6f270d3">
+<link rel="stylesheet" href="style.css?v=3ce1f876">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -136,6 +136,6 @@ if (window.AppVoice) { // 안드로이드 앱: 앱의 음성으로 읽는다
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak(u) { AppVoice.speak(String(u.text), u.rate || 1, u.pitch || 1); }, cancel() { AppVoice.stop(); } } });
 }
 </script>
-<script type="module" src="js/main.js?v=a6f270d3"></script>
+<script type="module" src="js/main.js?v=3ce1f876"></script>
 </body>
 </html>
