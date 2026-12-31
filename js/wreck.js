@@ -1,8 +1,8 @@
 // 비행기끼리 충돌(공중·지상): 두 비행기가 닿았는지 살피고, 부서진 비행기에서 나는 불꽃과 연기를 그린다
 import * as T from '../lib/three.module.js';
-import { TYPES } from './types.js?v=3ce1f876';
-import { clamp } from './geo.js?v=3ce1f876';
-import { body, inBody } from './solid.js?v=3ce1f876';
+import { TYPES } from './types.js?v=43e0c3a1';
+import { clamp } from './geo.js?v=43e0c3a1';
+import { body, inBody } from './solid.js?v=43e0c3a1';
 const v = new T.Vector3(), u = new T.Vector3(), qi = new T.Quaternion(), MAX = 3000;
 // a: 내 비행기, p: { type, pos, q, vel } 지금 자리, dt: 지난 프레임 길이. 그 사이에 스쳤으면 true
 export function collide(a, p, dt) {

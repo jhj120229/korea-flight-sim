@@ -1,30 +1,31 @@
 import * as T from '../lib/three.module.js';
-import { World, canvas, tex, kst, sunAt } from './world.js?v=3ce1f876';
-import { Airport, runwayEnds, Geo } from './airports.js?v=3ce1f876';
-import { AircraftModel, parkedAircraft, SHAPE } from './aircraft.js?v=3ce1f876';
-import { makeModel } from './fighter.js?v=3ce1f876';
-import { parkingPlan, LIMIT } from './parked.js?v=3ce1f876';
-import { LIVERIES, LOGOS, customLivery, loadPack, packOn } from './liveries.js?v=3ce1f876';
-import { Gallery, saved, find, asLiv, put as keepLiv, drop, remove } from './gallery.js?v=3ce1f876';
-import { Paint } from './paint.js?v=3ce1f876';
-import { TYPES, GROUPS, vspeeds } from './types.js?v=3ce1f876';
-import { Aircraft, fuelRate } from './physics.js?v=3ce1f876';
-import { Autopilot } from './autopilot.js?v=3ce1f876';
-import { drawHUD, drawMap, fuelT, span } from './hud.js?v=3ce1f876';
-import { AirportPicker } from './pick.js?v=3ce1f876';
-import { Cabin } from './cabin.js?v=3ce1f876';
-import { Cockpit, LOOK, power } from './cockpit.js?v=3ce1f876';
-import { FighterCockpit } from './fcockpit.js?v=3ce1f876';
-import { Ground } from './ground.js?v=3ce1f876';
-import { center, vacant } from './traffic.js?v=3ce1f876';
-import { Smoke, collide } from './wreck.js?v=3ce1f876';
-import { Hits, body, inBody } from './solid.js?v=3ce1f876';
-import { Blast } from './blast.js?v=3ce1f876';
-import { Missiles } from './missile.js?v=3ce1f876';
-import { awyText } from './airways.js?v=3ce1f876';
-import { Sound } from './audio.js?v=3ce1f876';
-import { Net, RELAY, HOME } from './net.js?v=3ce1f876';
-import { KT, FT, NM, clamp, lerp, norm180, norm360, MAGVAR, D2R, R2D, rng, smooth, inPoly, LEAN } from './geo.js?v=3ce1f876';
+import { World, canvas, tex, kst, sunAt } from './world.js?v=43e0c3a1';
+import { Airport, runwayEnds, Geo } from './airports.js?v=43e0c3a1';
+import { AircraftModel, parkedAircraft, SHAPE } from './aircraft.js?v=43e0c3a1';
+import { makeModel } from './fighter.js?v=43e0c3a1';
+import { parkingPlan, LIMIT } from './parked.js?v=43e0c3a1';
+import { LIVERIES, LOGOS, customLivery, loadPack, packOn } from './liveries.js?v=43e0c3a1';
+import { Gallery, saved, find, asLiv, put as keepLiv, drop, remove } from './gallery.js?v=43e0c3a1';
+import { Paint } from './paint.js?v=43e0c3a1';
+import { TYPES, GROUPS, vspeeds } from './types.js?v=43e0c3a1';
+import { Aircraft, fuelRate } from './physics.js?v=43e0c3a1';
+import { Autopilot } from './autopilot.js?v=43e0c3a1';
+import { drawHUD, drawMap, fuelT, span } from './hud.js?v=43e0c3a1';
+import { AirportPicker } from './pick.js?v=43e0c3a1';
+import { Cabin } from './cabin.js?v=43e0c3a1';
+import { Cockpit, LOOK, power } from './cockpit.js?v=43e0c3a1';
+import { FighterCockpit } from './fcockpit.js?v=43e0c3a1';
+import { Ground } from './ground.js?v=43e0c3a1';
+import { center, vacant } from './traffic.js?v=43e0c3a1';
+import { Smoke, collide } from './wreck.js?v=43e0c3a1';
+import { Hits, body, inBody } from './solid.js?v=43e0c3a1';
+import { Blast } from './blast.js?v=43e0c3a1';
+import { Missiles } from './missile.js?v=43e0c3a1';
+import { awyText } from './airways.js?v=43e0c3a1';
+import { Sound } from './audio.js?v=43e0c3a1';
+import { Keys } from './keys.js?v=43e0c3a1';
+import { Net, RELAY, HOME } from './net.js?v=43e0c3a1';
+import { KT, FT, NM, clamp, lerp, norm180, norm360, MAGVAR, D2R, R2D, rng, smooth, inPoly, LEAN } from './geo.js?v=43e0c3a1';
 let mine = null; // 함께 비행 중에는 방의 날씨를 쓰고, 저장은 원래 내 설정으로 한다
 const $ = i => document.getElementById(i), store = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(k === 'kfs' && mine ? { ...v, ...mine } : v)); } catch { } };
 const mobile = matchMedia('(pointer:coarse)').matches;
@@ -271,6 +272,9 @@ $('m-in').onclick = () => mapZoom(1 / 1.7); $('m-out').onclick = () => mapZoom(1
 { const P = new Map(); let pd = 0; mc.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); try { mc.setPointerCapture(e.pointerId); } catch { } pd = 0; }); mc.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) return; const k = 2 * range / mc.getBoundingClientRect().width / P.size, dx = e.clientX - o[0], dy = e.clientY - o[1]; if (mctr || Math.abs(dx) + Math.abs(dy) > 2) { mctr ||= here(); mctr.x = clamp(mctr.x - dx * k, -272000, 400000); mctr.y = clamp(mctr.y + dy * k, -312000, 790000); P.set(e.pointerId, [e.clientX, e.clientY]); } if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) mapZoom(pd / d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pd = d; } mapN = 7; }); for (const x of ['pointerup', 'pointercancel']) mc.addEventListener(x, e => { P.delete(e.pointerId); pd = 0; }); mc.addEventListener('wheel', e => { e.preventDefault(); mapZoom(Math.exp(clamp(e.deltaY, -120, 120) * .0022), e.clientX, e.clientY); }, { passive: false }); mc.addEventListener('dblclick', e => mapZoom(.5, e.clientX, e.clientY)); }
 $('fly').onclick = () => { snd.start(); if (mobile && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation?.lock?.('landscape').catch(() => { })).catch(() => { }); if (cfg.ctl === 'tilt') tiltOn(); start(); };
 document.querySelectorAll('#seatopt button').forEach(b => b.onclick = () => { if (b.dataset.s) cabin.side = +b.dataset.s; else cabin.row = b.dataset.r; cabin.look = [0, 0]; updateCam(0, true); buttons(); }); $('p-res').onclick = () => { paused = false; $('pause').hidden = true; tilt0 = null; }; $('p-rst').onclick = $('r-rst').onclick = () => start(); $('p-app').onclick = $('r-app').onclick = () => start({ start: 'final' }); $('p-quit').onclick = $('r-quit').onclick = toMenu; $('r-go').onclick = () => { paused = false; dstMenu(); $('report').hidden = true; }; $('p-ctl').onclick = () => { cfg.ctl = cfg.ctl === 'tilt' ? 'stick' : 'tilt'; if (cfg.ctl === 'tilt') tiltOn(); save('kfs', cfg); act.pause(); }; $('p-dmg').onclick = () => { cfg.dmg = !cfg.dmg; ac.safe = !cfg.dmg && !ac.wreck; save('kfs', cfg); act.pause(); }; $('p-snd').onclick = () => { snd.on = cfg.snd = !snd.on; save('kfs', cfg); act.pause(); };
+// 단축키 안내. 혼자 날 때는 열어 둔 동안 비행을 멈춘다
+let keyP = false; const guideK = new Keys({ touch: mobile, ok: () => mode !== 'load' && !picker?.open_ && $('report').hidden && !document.querySelector('#paint:not([hidden]),#gal:not([hidden])'), change(v) { if (v) { for (const k in keys) keys[k] = false; keyP = mode === 'fly' && !paused && !net.on; if (keyP) paused = true; pop(); } else if (keyP) { keyP = false; if ($('pause').hidden && $('report').hidden) paused = false; } } });
+$('p-keys').onclick = $('s-keys').onclick = () => guideK.show(true);
 // 왼쪽 위 메뉴 접기. 접은 상태는 저장되고, 접혀 있을 때 새 글이 오면 단추에 점이 뜬다
 function fold(v) { cfg.fold = v; $('top').classList.toggle('fold', v); $('b-fold').setAttribute('aria-expanded', !v); $('b-fold').setAttribute('aria-label', v ? '메뉴 펼치기' : '메뉴 접기'); if (v) pop(); mpBadge(); }
 $('b-fold').onclick = () => { fold(!cfg.fold); save('kfs', cfg); snd.beep(1500, .03, 1, .05); };

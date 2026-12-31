@@ -1,6 +1,6 @@
 // 폭발과 화재: 섬광, 불덩이, 충격파, 불붙은 파편, 부딪힌 자리에서 한동안 타오르는 불과 연기 기둥, 그을린 기체
 import * as T from '../lib/three.module.js';
-import { clamp } from './geo.js?v=3ce1f876';
+import { clamp } from './geo.js?v=43e0c3a1';
 const R = (a = 1) => (Math.random() - .5) * 2 * a, ND = 72, NS = 5, M4 = new T.Matrix4(), V = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), E = new T.Euler();
 function glow() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,250,232,1)'); q.addColorStop(.25, 'rgba(255,214,140,.75)'); q.addColorStop(.6, 'rgba(255,130,40,.2)'); q.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); }
 const CH = new T.MeshStandardMaterial({ color: '#191715', roughness: .95, metalness: .1, side: T.DoubleSide });

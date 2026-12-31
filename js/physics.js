@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from '../lib/three.module.js';
-import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=3ce1f876';
+import { atmosphere, clamp, KT, FT, D2R, R2D, norm360, NM } from './geo.js?v=43e0c3a1';
 const G = 9.80665;
 const v1 = new Vector3(), v2 = new Vector3(), F = new Vector3(), M = new Vector3(), qi = new Quaternion(), dq = new Quaternion();
 // 순항할 때 연료가 줄어드는 빠르기(kg/s)와 활공비 근사

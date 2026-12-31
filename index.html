@@ -13,7 +13,7 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=3ce1f876">
+<link rel="stylesheet" href="style.css?v=43e0c3a1">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -61,6 +61,7 @@
       <h3>실속과 스핀</h3><div class="seg two" id="prot"></div>
       <h3>조종 방식</h3><div class="seg" id="ctlmode"></div>
       <label class="rng"><span>조종 감도</span><input type="range" id="sens" min="50" max="150" step="10"><output id="sensv"></output></label>
+      <button type="button" id="s-keys" class="wide">단축키 보기</button>
       <h3>계기 표시</h3><div class="seg two" id="hudm"></div>
       <h3>가이드</h3><div class="seg" id="guide"></div>
       <h3>그래픽</h3><div class="seg" id="qual"></div>
@@ -128,7 +129,8 @@
   <div id="dock" hidden></div>
   <div id="msg"></div><div id="warn"></div><div id="tip"></div>
 </section>
-<section id="pause" class="modal" hidden><div><h2>일시정지</h2><p id="pinfo"></p><button id="p-res" class="pri">계속 비행</button><button id="p-rst">처음부터 다시</button><button id="p-app">최종접근으로 이동</button><button id="p-dmg">충돌 시: 파손</button><button id="p-ctl">조종 방식: 스틱</button><button id="p-snd">소리 켬</button><button id="p-quit">메뉴로 나가기</button></div></section>
+<section id="keys" class="modal" hidden></section>
+<section id="pause" class="modal" hidden><div><h2>일시정지</h2><p id="pinfo"></p><button id="p-res" class="pri">계속 비행</button><button id="p-rst">처음부터 다시</button><button id="p-app">최종접근으로 이동</button><button id="p-dmg">충돌 시: 파손</button><button id="p-ctl">조종 방식: 스틱</button><button id="p-snd">소리 켬</button><button id="p-keys">단축키</button><button id="p-quit">메뉴로 나가기</button></div></section>
 <section id="report" class="modal" hidden><div><h2 id="r-t"></h2><div id="r-b"></div><button id="r-go" class="pri">계속</button><button id="r-app">최종접근 다시</button><button id="r-rst">처음부터 다시</button><button id="r-quit">메뉴로 나가기</button></div></section>
 <script>
 if (window.AppVoice) { // 안드로이드 앱: 앱의 음성으로 읽는다
@@ -136,6 +138,6 @@ if (window.AppVoice) { // 안드로이드 앱: 앱의 음성으로 읽는다
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak(u) { AppVoice.speak(String(u.text), u.rate || 1, u.pitch || 1); }, cancel() { AppVoice.stop(); } } });
 }
 </script>
-<script type="module" src="js/main.js?v=3ce1f876"></script>
+<script type="module" src="js/main.js?v=43e0c3a1"></script>
 </body>
 </html>

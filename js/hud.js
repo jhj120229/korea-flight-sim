@@ -1,6 +1,6 @@
-import { KT, FT, NM, clamp, norm360, norm180, MAGVAR, R2D, D2R } from './geo.js?v=3ce1f876';
-import { vspeeds } from './types.js?v=3ce1f876';
-import { GRID, COVER } from './world.js?v=3ce1f876';
+import { KT, FT, NM, clamp, norm360, norm180, MAGVAR, R2D, D2R } from './geo.js?v=43e0c3a1';
+import { vspeeds } from './types.js?v=43e0c3a1';
+import { GRID, COVER } from './world.js?v=43e0c3a1';
 const F = (s, w = 700) => `${w} ${s}px "Helvetica Neue",Roboto,Arial,sans-serif`;
 const GOLD = '#ffc527', GRN = '#6dff9a', WH = '#fff';
 // 간결한 가이드: 기체를 가리지 않게 위쪽에 좌우, 오른쪽에 위아래 눈금을 가늘게 그린다

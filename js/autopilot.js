@@ -1,6 +1,6 @@
-import { clamp, KT, FT, NM, D2R, R2D, norm180, norm360, MAGVAR } from './geo.js?v=3ce1f876';
-import { vspeeds } from './types.js?v=3ce1f876';
-import { findAirway } from './airways.js?v=3ce1f876';
+import { clamp, KT, FT, NM, D2R, R2D, norm180, norm360, MAGVAR } from './geo.js?v=43e0c3a1';
+import { vspeeds } from './types.js?v=43e0c3a1';
+import { findAirway } from './airways.js?v=43e0c3a1';
 export class Autopilot {
   constructor(ac) {
     this.ac = ac; this.on = false; this.at = false;

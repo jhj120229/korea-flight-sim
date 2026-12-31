@@ -1,8 +1,8 @@
 // 부딪히는 것들: 기체의 실제 모양(동체, 날개, 꼬리, 엔진)과 건물·탑승교·장비·조명탑·관제탑·시내 건물이 닿았는지 살핀다
 // 공항 안의 물체는 공항 좌표(x 동, y 북, m)로 두고 높이는 공항 표고부터 잰다
-import { SHAPE } from './aircraft.js?v=3ce1f876';
-import { TYPES } from './types.js?v=3ce1f876';
-import { inPoly, clamp, D2R } from './geo.js?v=3ce1f876';
+import { SHAPE } from './aircraft.js?v=43e0c3a1';
+import { TYPES } from './types.js?v=43e0c3a1';
+import { inPoly, clamp, D2R } from './geo.js?v=43e0c3a1';
 const H = Math.hypot, lerp = (a, b, t) => a + (b - a) * t;
 const seg = (S, v, k) => { let i = 0; while (i < S.length - 2 && v > S[i + 1][k]) i++; const a = S[i], b = S[i + 1], t = clamp((v - a[k]) / (b[k] - a[k] || 1), 0, 1); return a.map((q, j) => lerp(q, b[j] ?? q, t)); };
 // ---------- 기체 모양 ----------
