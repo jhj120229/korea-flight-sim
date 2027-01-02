@@ -1,8 +1,8 @@
 // 부딪히는 것들: 기체의 실제 모양(동체, 날개, 꼬리, 엔진)과 건물·탑승교·장비·조명탑·관제탑·시내 건물이 닿았는지 살핀다
 // 공항 안의 물체는 공항 좌표(x 동, y 북, m)로 두고 높이는 공항 표고부터 잰다
-import { SHAPE } from './aircraft.js?v=43e0c3a1';
-import { TYPES } from './types.js?v=43e0c3a1';
-import { inPoly, clamp, D2R } from './geo.js?v=43e0c3a1';
+import { SHAPE } from './aircraft.js?v=08d9b54b';
+import { TYPES } from './types.js?v=08d9b54b';
+import { inPoly, clamp, D2R } from './geo.js?v=08d9b54b';
 const H = Math.hypot, lerp = (a, b, t) => a + (b - a) * t;
 const seg = (S, v, k) => { let i = 0; while (i < S.length - 2 && v > S[i + 1][k]) i++; const a = S[i], b = S[i + 1], t = clamp((v - a[k]) / (b[k] - a[k] || 1), 0, 1); return a.map((q, j) => lerp(q, b[j] ?? q, t)); };
 // ---------- 기체 모양 ----------
@@ -11,24 +11,24 @@ const bodies = new Map();
 export function body(id) {
   if (bodies.has(id)) return bodies.get(id); const s = SHAPE[id], t = TYPES[id], cg = s.cg, tubes = [], wings = [], fins = [];
   if (s.tubes) { for (const b of s.tubes) tubes.push({ two: !!b.two, st: b.st.map(q => [q[0], q[1], q[2], q[3], q[4]]) }); for (const f of s.fins) fins.push(f.s.map(q => [(f.x || 0) + q[0], ...q.slice(1, 5)])); if (s.swing) wings.push(s.glove.map(q => q.slice(0, 5))); }
-  else { tubes.push({ st: s.fus.map(q => [q[0], 0, (q[2] + q[3]) / 2, q[1], (q[2] - q[3]) / 2]) }); for (const e of s.engs || [s.eng]) if (e.s !== undefined) tubes.push({ two: e.x > .1, st: [[e.s, e.x, e.y, e.r, e.r], [e.s + e.L * .6, e.x, e.y, e.r, e.r], [e.s + e.L, e.x, e.y, e.r * .5, e.r * .5]] }); fins.push(s.fin.map(q => [0, q[0], q[1], q[2], q[3]])); if (s.wlet) wings.push([s.wing[s.wing.length - 1], ...s.wlet].map(q => q.slice(0, 5))); }
+  else { tubes.push({ st: s.fus.map(q => [q[0], 0, (q[2] + q[3]) / 2, q[1], (q[2] - q[3]) / 2]) }); for (const e of s.engs || [s.eng]) if (e.s !== undefined) tubes.push({ e: true, two: e.x > .1, st: [[e.s, e.x, e.y, e.r, e.r], [e.s + e.L * .6, e.x, e.y, e.r, e.r], [e.s + e.L, e.x, e.y, e.r * .5, e.r * .5]] }); fins.push(s.fin.map(q => [0, q[0], q[1], q[2], q[3]])); if (s.wlet) wings.push([s.wing[s.wing.length - 1], ...s.wlet].map(q => q.slice(0, 5))); }
   wings.push(s.wing.map(q => q.slice(0, 5)), s.stab.map(q => q.slice(0, 5)));
-  const P = [], put = (x, y, z, r, two) => { P.push([x, y, z - cg, r]); if (two && x > .05) P.push([-x, y, z - cg, r]); }, st = Math.max(.9, t.span / 44);
-  for (const b of tubes) { const S = b.st, L = S[S.length - 1][0]; for (let z = S[0][0]; z <= L + .01;) { const q = seg(S, z, 0), r = Math.min(q[3], q[4]), e = q[4] - r; for (const k of e > .3 ? [-e, e] : [0]) put(q[1], q[2] + k, z, r, b.two); if (z >= L) break; z = Math.min(L, z + Math.max(.6, r * .8)); } }
-  for (const W of wings) { const a = W[0][0], b = W[W.length - 1][0], n = Math.max(1, Math.ceil((b - a) / st)); for (let i = 0; i <= n; i++) { const q = seg(W, lerp(a, b, i / n), 0), r = Math.max(.18, q[3] * q[4] * .45), m = Math.max(2, Math.ceil(q[3] / 2.6)); for (let k = 0; k <= m; k++) put(q[0], q[1], q[2] + r * .6 + (q[3] - r * 1.2) * k / m, r, true); } }
-  for (const F of fins) { const a = F[0][1], b = F[F.length - 1][1], n = Math.max(1, Math.ceil((b - a) / st)); for (let i = 0; i <= n; i++) { const q = seg(F, lerp(a, b, i / n), 1), r = .22; for (let k = 0; k <= 2; k++) put(q[0], q[1], q[2] + r + (q[3] - r * 2) * k / 2, r, true); } }
-  const g = t.gear, gy = -g.main[1] - .2, feet = [[g.main[0], g.main[1] + .6, g.main[2], .5], [-g.main[0], g.main[1] + .6, g.main[2], .5], [g.nose[0], g.nose[1] + .5, g.nose[2], .4]];
+  let tg = 'f'; const P = [], put = (x, y, z, r, two) => { P.push([x, y, z - cg, r, tg]); if (two && x > .05) P.push([-x, y, z - cg, r, tg]); }, st = Math.max(.9, t.span / 44);
+  for (const b of tubes) { tg = !s.tubes && b !== tubes[0] ? 'e' : 'f'; const S = b.st, L = S[S.length - 1][0]; for (let z = S[0][0]; z <= L + .01;) { const q = seg(S, z, 0), r = Math.min(q[3], q[4]), e = q[4] - r; for (const k of e > .3 ? [-e, e] : [0]) put(q[1], q[2] + k, z, r, b.two); if (z >= L) break; z = Math.min(L, z + Math.max(.6, r * .8)); } }
+  for (const W of wings) { tg = W === wings[wings.length - 1] ? 's' : 'w'; const a = W[0][0], b = W[W.length - 1][0], n = Math.max(1, Math.ceil((b - a) / st)); for (let i = 0; i <= n; i++) { const q = seg(W, lerp(a, b, i / n), 0), r = Math.max(.18, q[3] * q[4] * .45), m = Math.max(2, Math.ceil(q[3] / 2.6)); for (let k = 0; k <= m; k++) put(q[0], q[1], q[2] + r * .6 + (q[3] - r * 1.2) * k / m, r, true); } }
+  tg = 'v'; for (const F of fins) { const a = F[0][1], b = F[F.length - 1][1], n = Math.max(1, Math.ceil((b - a) / st)); for (let i = 0; i <= n; i++) { const q = seg(F, lerp(a, b, i / n), 1), r = .22; for (let k = 0; k <= 2; k++) put(q[0], q[1], q[2] + r + (q[3] - r * 2) * k / 2, r, true); } }
+  const g = t.gear, gy = -g.main[1] - .2, feet = [[g.main[0], g.main[1] + .6, g.main[2], .5, 'g'], [-g.main[0], g.main[1] + .6, g.main[2], .5, 'g'], [g.nose[0], g.nose[1] + .5, g.nose[2], .4, 'g']];
   // 길을 고를 때 쓰는 성긴 점: 날개 끝과 앞전, 기수, 꼬리
   const W = s.wing, ln = [], tip = W[W.length - 1]; for (const k of [-1, 1]) { for (const f of [.45, .72, .9]) { const q = seg(W, tip[0] * f, 0); ln.push([k * q[0], q[1], q[2] - cg, .4], [k * q[0], q[1], q[2] + q[3] - cg, .4]); } ln.push([k * (t.span / 2 - .3), tip[1], tip[2] + tip[3] * .5 - cg, .5]); const q = s.stab[s.stab.length - 1]; ln.push([k * q[0], q[1], q[2] + q[3] * .6 - cg, .4]); }
   for (const z of [0, .05, .16, .3, .6, .8, 1]) ln.push([0, z === 1 ? .8 : -.2, s.L * z - cg, z && z < 1 ? 1 : .2]);
-  const o = { id, cg, L: s.L, tubes, wings, fins, pts: P, probe: ln, feet, gy, R: Math.max(...P.map(q => H(q[0], q[1], q[2]) + q[3])) }; bodies.set(id, o); return o;
+  const wg = s.wing.map(q => q.slice(0, 5)), sb = s.stab.map(q => q.slice(0, 5)), o = { id, cg, L: s.L, W: wg, S: sb, hs: Math.max(t.span / 2, wg[wg.length - 1][0]), hb: sb[sb.length - 1][0], fy: [Math.min(...fins.map(f => f[0][1])), Math.max(...fins.map(f => f[f.length - 1][1]))], tubes, wings, fins, pts: P, probe: ln, feet, gy, R: Math.max(...P.map(q => H(q[0], q[1], q[2]) + q[3])) }; bodies.set(id, o); return o;
 }
 // 기체 좌표의 공 (x, y, z, r)이 기체에 닿는지
-export function inBody(B, x, y, z, r) {
+export function inBody(B, x, y, z, r, dm) { // 닿은 부위 이름('f' 동체, 'e' 엔진, 'w', 's', 'v')이나 false. dm: 이미 떨어져 나간 부분
   const a = Math.abs(x), s = z + B.cg; if (s < -r - 2 || s > B.L + r + 4) return false;
-  for (const t of B.tubes) { const S = t.st; if (s < S[0][0] - r || s > S[S.length - 1][0] + r) continue; const q = seg(S, s, 0), u = (t.two ? a : x) - (t.two ? q[1] : 0), v = y - q[2]; if ((u / (q[3] + r)) ** 2 + (v / (q[4] + r)) ** 2 < 1) return true; }
-  for (const W of B.wings) { if (a > W[W.length - 1][0] + r) continue; const q = seg(W, a, 0); if (s > q[2] - r && s < q[2] + q[3] + r && Math.abs(y - q[1]) < q[3] * q[4] * .5 + .08 + r) return true; }
-  for (const F of B.fins) { if (y < F[0][1] - r || y > F[F.length - 1][1] + r) continue; const q = seg(F, y, 1); if (s > q[2] - r && s < q[2] + q[3] + r && Math.abs((q[0] ? a : x) - q[0]) < .15 + r) return true; } return false;
+  for (const t of B.tubes) { const S = t.st; if (s < S[0][0] - r || s > S[S.length - 1][0] + r) continue; const q = seg(S, s, 0), u = (t.two ? a : x) - (t.two ? q[1] : 0), v = y - q[2]; if ((u / (q[3] + r)) ** 2 + (v / (q[4] + r)) ** 2 < 1) return t.e ? 'e' : 'f'; }
+  for (const W of B.wings) { const tl = W === B.wings[B.wings.length - 1]; if (a > W[W.length - 1][0] + r || dm && a - r > (tl ? dm.s : dm.w)[x > 0 ? 1 : 0] * (tl ? B.hb : B.hs)) continue; const q = seg(W, a, 0); if (s > q[2] - r && s < q[2] + q[3] + r && Math.abs(y - q[1]) < q[3] * q[4] * .5 + .08 + r) return tl ? 's' : 'w'; }
+  for (const F of B.fins) { if (dm && y - r > dm.fy || y < F[0][1] - r || y > F[F.length - 1][1] + r) continue; const q = seg(F, y, 1); if (s > q[2] - r && s < q[2] + q[3] + r && Math.abs((q[0] ? a : x) - q[0]) < .15 + r) return 'v'; } return false;
 }
 // ---------- 물체 하나: 다각형(P) 또는 원(r) 기둥 ----------
 export const box = (x, y, a, l, w) => { const c = Math.cos(a), s = Math.sin(a), X = l / 2, Y = w / 2; return [[-X, -Y], [X, -Y], [X, Y], [-X, Y]].map(([f, q]) => [x + f * c + q * s, y + f * s - q * c]); }; // a: 동쪽에서 반시계
@@ -85,6 +85,8 @@ export function overlap(ia, a, ib, b, m = 0) {
 }
 // ---------- 따로 만든 유명 건물 ----------
 const LM = [[-35046, 168261, .12, '롯데월드타워', 1, [[0, 42, 46], [42, 200, 35], [200, 340, 31], [340, 440, 26], [440, 500, 21], [500, 555, 16]]], [151791, -92140, .35, '엘시티', 1, [[0, 412, 33]]], [-45117, 172615, 0, 'N서울타워', 0, [[0, 6, 13], [6, 103, 6.5], [103, 136, 14.5], [136, 205, 3.4], [205, 236, 1]]], [139417, -98915, 0, '부산타워', 0, [[0, 5, 9], [5, 86, 4.2], [86, 112, 9.2], [112, 119, 1.5]]], [96114, -15804, 0, '83타워', 0, [[0, 14, 26], [14, 32, 10], [32, 112, 7], [112, 156, 17], [156, 202, 2.4]]]];
+// 이미 떨어져 나간 자리인지
+export const lost = (d, B, q) => !!d && (q[4] === 'w' ? Math.abs(q[0]) > d.w[q[0] > 0 ? 1 : 0] * B.hs : q[4] === 's' ? Math.abs(q[0]) > d.s[q[0] > 0 ? 1 : 0] * B.hb : q[4] === 'v' && q[1] > d.fy);
 // ---------- 비행 중 판정 ----------
 export class Hits {
   constructor(world, apts) { this.w = world; this.apts = apts; this.reset(); }
@@ -110,10 +112,10 @@ export class Hits {
   // 지금 기체와 닿은 것 하나. 시작할 때 이미 닿아 있던 것(탑승교)은 한 번 떨어진 뒤부터 센다
   check(a) {
     if (a.agl > 640) { this.skip ||= new Set(); return null; } const X = a.pos.x, Y = -a.pos.z, B = body(a.t.id); if (H(X - this.x, Y - this.y) > 50 || (this.t += 1) > 90) { this.x = X; this.y = Y; this.t = 0; this.N = this.gather(X, Y); }
-    let W = null, hit = null; const first = !this.skip, S = this.skip ||= new Set(), now = first || S.size ? new Set() : null;
+    let W = null, hit = null, Q = null; const dm = a.dm, RK = { f: 5, e: 4, w: 3, s: 2, v: 2, g: 1 }; const first = !this.skip, S = this.skip ||= new Set(), now = first || S.size ? new Set() : null;
     for (const e of this.N) { const [s, ox, oy, oz] = e; if (s.off || s.J?.off || H(s.x + ox - X, s.y + oy - Y) > s.R + B.R || a.pos.y - B.R > s.y1 + oz || a.pos.y + B.R < s.y0 + oz) continue; if (s.R > 40 && gap(s, X - ox, Y - oy) > B.R) continue;
-      if (!W) { const { x, y, z, w } = a.q, m = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]; W = (a.gearPos > .5 ? [...B.pts, ...B.feet] : B.pts).map(q => [X + m[0] * q[0] + m[1] * q[1] + m[2] * q[2], Y - m[6] * q[0] - m[7] * q[1] - m[8] * q[2], a.pos.y + m[3] * q[0] + m[4] * q[1] + m[5] * q[2], q[3]]); }
-      for (const q of W) if (touch(s, q[0] - ox, q[1] - oy, q[2] - oz, q[3] * .92)) { const id = s.J || s; if (first) S.add(id); if (now) now.add(id); if (!S.has(id) && !hit) hit = { s, x: q[0], y: q[2], z: -q[1] }; break; } }
+      if (!W) { const { x, y, z, w } = a.q, m = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]; Q = (a.gearPos > .5 ? [...B.pts, ...B.feet] : B.pts).filter(q => !lost(dm, B, q)); W = Q.map(q => [X + m[0] * q[0] + m[1] * q[1] + m[2] * q[2], Y - m[6] * q[0] - m[7] * q[1] - m[8] * q[2], a.pos.y + m[3] * q[0] + m[4] * q[1] + m[5] * q[2], q[3]]); }
+      const id = s.J || s; for (let i = 0; i < W.length; i++) { const q = W[i]; if (!touch(s, q[0] - ox, q[1] - oy, q[2] - oz, q[3] * .92)) continue; if (first) S.add(id); if (now) now.add(id); if (S.has(id)) break; const b = Q[i], k = RK[b[4]]; if (!hit || k > RK[hit.b[4]] || k === RK[hit.b[4]] && b[4] === 'w' && Math.abs(b[0]) < Math.abs(hit.b[0])) hit = { s, id, x: q[0], y: q[2], z: -q[1], b }; } }
     if (S.size) for (const s of S) if (!now.has(s)) S.delete(s); return hit;
   }
 }

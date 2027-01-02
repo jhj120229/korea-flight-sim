@@ -1,6 +1,6 @@
-import { KT, FT, NM, clamp, norm360, norm180, MAGVAR, R2D, D2R } from './geo.js?v=43e0c3a1';
-import { vspeeds } from './types.js?v=43e0c3a1';
-import { GRID, COVER } from './world.js?v=43e0c3a1';
+import { KT, FT, NM, clamp, norm360, norm180, MAGVAR, R2D, D2R } from './geo.js?v=08d9b54b';
+import { vspeeds } from './types.js?v=08d9b54b';
+import { GRID, COVER } from './world.js?v=08d9b54b';
 const F = (s, w = 700) => `${w} ${s}px "Helvetica Neue",Roboto,Arial,sans-serif`;
 const GOLD = '#ffc527', GRN = '#6dff9a', WH = '#fff';
 // 간결한 가이드: 기체를 가리지 않게 위쪽에 좌우, 오른쪽에 위아래 눈금을 가늘게 그린다
@@ -93,7 +93,7 @@ export function drawMap(g, W, H, a, ap, world, range, ctr, dp = W / 230) {
       g.font = F(10 * dp); g.fillStyle = GOLD; g.textAlign = 'center'; p.runways.forEach(r => { g.fillText(r.a, X(p.x + r.p[0]), Y(p.y + r.p[1])); g.fillText(r.b, X(p.x + r.q[0]), Y(p.y + r.q[1])); }); if (range < 1600) { const seen = new Set(); g.fillStyle = '#fff'; g.font = F(9 * dp); p.taxi.forEach(t => { if (!t.r || !t.w) return; const m = t.p[t.p.length >> 1], x = X(p.x + m[0]), y = Y(p.y + m[1]), k = t.r + (x / 60 | 0) + '.' + (y / 60 | 0); if (seen.has(k)) return; seen.add(k); g.fillText(t.r, x, y); }); }
     } else { g.fillStyle = GOLD; g.beginPath(); g.arc(X(p.x), Y(p.y), 3 * dp, 0, 7); g.fill(); g.font = F(11 * dp); g.textAlign = 'left'; g.lineWidth = 3 * dp; g.strokeStyle = 'rgba(20,28,32,.75)'; const n = p.iata, yy = Y(p.y) + (range > 70000 ? 13 * dp : 0); g.strokeText(n, X(p.x) + 5 * dp, yy); g.fillText(n, X(p.x) + 5 * dp, yy); } }
   if (ap.taxi && range < 16000) { g.strokeStyle = '#53e07a'; g.lineWidth = 2.4 * dp; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X(a.pos.x), Y(-a.pos.z)); ap.taxi.forEach(q => g.lineTo(X(q[0]), Y(q[1]))); g.stroke(); }
-  if (a.dry && !a.onGround && !a.wreck) { const r = Math.max(0, a.agl * a.glideR); g.strokeStyle = '#5fe0ff'; g.lineWidth = 1.8 * dp; g.setLineDash([6 * dp, 4 * dp]); g.beginPath(); g.arc(X(a.pos.x), Y(-a.pos.z), r * s, 0, 7); g.stroke(); g.setLineDash([]); } // 활공으로 닿는 범위
+  if (a.dead && !a.onGround && !a.wreck) { const r = Math.max(0, a.agl * a.glideR); g.strokeStyle = '#5fe0ff'; g.lineWidth = 1.8 * dp; g.setLineDash([6 * dp, 4 * dp]); g.beginPath(); g.arc(X(a.pos.x), Y(-a.pos.z), r * s, 0, 7); g.stroke(); g.setLineDash([]); } // 활공으로 닿는 범위
   if (ap.route.length) { g.strokeStyle = '#ff7af0'; g.lineWidth = 1.8 * dp; g.beginPath(); g.moveTo(X(a.pos.x), Y(-a.pos.z)); ap.route.slice(ap.leg).forEach(w => g.lineTo(X(w.x), Y(w.y))); g.stroke();
     g.font = F(9.5 * dp, 600); g.textAlign = 'left'; let lx = -999, ly = -999; ap.route.forEach((w, i) => { if (!w.awy || i < ap.leg) return; const x = X(w.x), y = Y(w.y); if (x < 0 || y < 0 || x > W || y > H) return; g.fillStyle = '#ff7af0'; g.beginPath(); g.moveTo(x, y - 3.4 * dp); g.lineTo(x + 3 * dp, y + 2.2 * dp); g.lineTo(x - 3 * dp, y + 2.2 * dp); g.fill(); if (range > 160000 || Math.hypot(x - lx, y - ly) < 24 * dp) return; lx = x; ly = y; g.lineWidth = 3 * dp; g.strokeStyle = 'rgba(20,28,32,.8)'; g.strokeText(w.n, x + 5 * dp, y + 3 * dp); g.fillStyle = '#ffc9f9'; g.fillText(w.n, x + 5 * dp, y + 3 * dp); }); }
   for (const q of world.peers || []) { // 함께 비행하는 사람

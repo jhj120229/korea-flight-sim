@@ -1,6 +1,6 @@
 // 전투기 미사일: 날개 아래에 실제로 달린 미사일을 하나씩 떼어 쏜다. 앞쪽의 세워 둔 비행기를 자동으로 겨누고, 없으면 기수가 향하는 곳으로 날아간다
 import * as T from '../lib/three.module.js';
-import { clamp, D2R } from './geo.js?v=43e0c3a1';
+import { clamp, D2R } from './geo.js?v=08d9b54b';
 const v = new T.Vector3(), u = new T.Vector3(), w = new T.Vector3(), Z = new T.Vector3(0, 0, -1), RNG = 9000, CONE = Math.cos(13 * D2R);
 export class Missiles {
   constructor(scene, smoke, o) { Object.assign(this, { scene, s: smoke, o, L: [], id: 0, n: 0, max: 0, wait: 0, tgt: null, scan: 0 }); const W = new T.MeshStandardMaterial({ color: '#c9cdd0', roughness: .5 }), K = new T.MeshStandardMaterial({ color: '#4a4f54', roughness: .7 }), g = this.g = new T.Group(), add = (geo, m, z) => { const q = new T.Mesh(geo, m); q.position.z = z; g.add(q); return q; }; add(new T.CylinderGeometry(.075, .075, 2.6, 14), W, 0).rotation.x = Math.PI / 2; add(new T.ConeGeometry(.075, .3, 14), K, -1.45).rotation.x = -Math.PI / 2; for (const [z, a, b] of [[-.75, .4, .22], [1.12, .58, .34]]) for (const r of [Math.PI / 4, -Math.PI / 4]) add(new T.BoxGeometry(a, .014, b), K, z).rotation.z = r; this.fl = new T.MeshBasicMaterial({ color: '#ffd9a0', fog: false }); add(new T.ConeGeometry(.07, .9, 10), this.fl, 1.75).rotation.x = Math.PI / 2; }

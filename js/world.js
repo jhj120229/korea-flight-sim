@@ -1,11 +1,12 @@
-import { loadAirways } from './airways.js?v=43e0c3a1';
+import { loadAirways } from './airways.js?v=08d9b54b';
 import * as T from '../lib/three.module.js';
-import { Roads } from './roads.js?v=43e0c3a1';
-import { Scenery } from './scenery.js?v=43e0c3a1';
-import { Landmarks } from './landmarks.js?v=43e0c3a1';
-import { Islands } from './islands.js?v=43e0c3a1';
-import { project, clamp, lerp, smooth, inPoly, rng, LEAN } from './geo.js?v=43e0c3a1';
-import { json, gz } from './get.js?v=43e0c3a1';
+import { Roads } from './roads.js?v=08d9b54b';
+import { Scenery } from './scenery.js?v=08d9b54b';
+import { Landmarks } from './landmarks.js?v=08d9b54b';
+import { Islands } from './islands.js?v=08d9b54b';
+import { project, clamp, lerp, smooth, inPoly, rng, LEAN } from './geo.js?v=08d9b54b';
+import { ground } from './gi.js?v=08d9b54b';
+import { json, gz } from './get.js?v=08d9b54b';
 // 안개를 톤매핑 이전에 적용해 하늘 지평선 색과 정확히 일치시킨다
 T.ShaderChunk.tonemapping_fragment = `
 #ifdef USE_FOG
@@ -141,6 +142,7 @@ export class World {
   groundHeight(x, z) { const p = this.airportAt(x, z); return p ? p.elev : Math.max(0, this.terrainHeight(x, -z)); }
   coverAt(x, y, c) { if (y >= DY0) { const i = Math.round((x - DX0) / CC), j = Math.round((y - DY0) / CC); return i < 0 || i >= DW || j >= DH ? 0 : this.cover2[(j * DW + i) * 2 + c]; } const i = Math.round((x - CX0) / CC), j = Math.round((y - Y0) / CC); return i < 0 || j < 0 || i >= CW || j >= CH ? 0 : this.cover[(j * CW + i) * 2 + c]; }
   isWater(x, z) { return !this.airportAt(x, z) && (this.terrainHeight(x, -z) <= 0 || this.coverAt(x, -z, 1) > 128); }
+  woodAt(x, y) { const i = Math.round((x - X0) / C), j = Math.round((y - Y0) / C); return i < 0 || j < 0 || i >= NX || j >= NY || !this.forest ? 0 : this.forest[j * NX + i] / 255; }
   isPaved(x, z) {
     const k = this._p; if (k && Math.abs(k.x - x) + Math.abs(k.z - z) < 2.5) return k.v;
     const p = this.airportAt(x, z); let v = false;
@@ -242,9 +244,18 @@ export class World {
     this.uW.uZen.value.copy(zen); this.uW.uSunC.value.copy(u.sunC.value).multiplyScalar(t.moon ? .35 : 1); this.uW.uSunD.value.copy(this.sunD); this.uNight.value = smooth(.3, 1, t.night); this.night = t.night;
     const c = this.cloud.material.uniforms; c.amt.value = o.cloud; c.base.value = o.base || 1500; c.lit.value.set(t.sun).multiplyScalar(lerp(lerp(1.25, .8, Math.min(1, t.night / .6)), .06, smooth(.6, .95, t.night))); c.dark.value.copy(hor).multiplyScalar(lerp(.62, .5, t.night)); c.fogC.value.copy(hor);
     renderer.toneMappingExposure = t.exp;
-    if (this.env) this.env.dispose(); const pm = new T.PMREMGenerator(renderer), sc = new T.Scene(), sk = this.sky.clone(); sc.add(sk);
-    const gr = new T.Mesh(new T.CircleGeometry(400, 24), new T.MeshBasicMaterial({ color: new T.Color('#5c6350').multiplyScalar(lerp(.8, .05, smooth(.3, .95, t.night))), fog: false })); gr.rotation.x = -Math.PI / 2; gr.position.y = -14; sc.add(gr);
-    const tm = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping; this.env = pm.fromScene(sc, 0, .1, 2000); renderer.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = lerp(.75, .8, t.night); pm.dispose();
+    this.bounce(renderer);
+  }
+  // 땅 둘레 색이 달라지면 튕긴 빛을 다시 계산한다
+  lightAt(p, dt, renderer) {
+    if ((this.bT = (this.bT ?? 0) - dt) > 0 || !this.tod) return; this.bT = .7; const g = ground(this, p, this.gT ||= {}), o = this.gA; if (!o) { this.gA = { a: [...g.a], lit: g.lit }; return this.bounce(renderer); }
+    let d = Math.abs(g.lit - o.lit); for (let i = 0; i < 3; i++) d = Math.max(d, Math.abs(g.a[i] - o.a[i]) / (o.a[i] + .03)); if (d < .08) return; const jump = this.gP && this.gP.distanceTo(p) > 3000 ? 1 : .6; (this.gP ||= p.clone()).copy(p); for (let i = 0; i < 3; i++) o.a[i] = lerp(o.a[i], g.a[i], jump); o.lit = lerp(o.lit, g.lit, jump); this.bounce(renderer);
+  }
+  bounce(renderer) {
+    const t = this.tod, old = this.env, pm = this.pm ||= new T.PMREMGenerator(renderer), sc = this.eS ||= new T.Scene(); if (!this.eG) { const sk = this.sky.clone(); sc.add(sk); const gr = this.eG = new T.Mesh(new T.CircleGeometry(400, 24), new T.MeshBasicMaterial({ fog: false })); gr.rotation.x = -Math.PI / 2; gr.position.y = -14; sc.add(gr); }
+    const A = this.gA || { a: [.13, .15, .08], lit: 0 }, q = this.sun.color, h = this.hemi.color, up = Math.max(0, this.lightD.y), k = i => { const c = 'rgb'[i]; return A.a[i] / Math.PI * (q[c] * this.sun.intensity * up + h[c] * this.hemi.intensity) + smooth(.5, 1, t.night) * [.05, .033, .017][i] * A.lit; }, L = [k(0), k(1), k(2)];
+    this.eG.material.color.setRGB(...L); const z = Math.PI / Math.max(.05, this.hemi.intensity) * .8; this.hemi.groundColor.setRGB(L[0] * z, L[1] * z, L[2] * z);
+    const tm = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping; this.env = pm.fromScene(sc, 0, .1, 2000); renderer.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = lerp(.75, .8, t.night); old?.dispose();
   }
   makeChunk(cx, cy, st) {
     const n = CS / st, w = n + 1, P = new Float32Array((w * w + 4 * w) * 3), f = h => h <= 0 ? -8 : h, IX = this.ix ||= {};

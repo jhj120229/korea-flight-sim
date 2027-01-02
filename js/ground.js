@@ -1,9 +1,9 @@
 // 지상 차량: 후방 견인차와 유도차(FOLLOW ME). 유도차는 공항 유도로 자료를 이어 만든 길을 따라 활주로나 주기장까지 앞장선다
 import * as T from '../lib/three.module.js';
-import { clamp, D2R, R2D, norm180, inPoly } from './geo.js?v=43e0c3a1';
-import { TYPES } from './types.js?v=43e0c3a1';
-import { center, vacant, thin, pace, yieldTo } from './traffic.js?v=43e0c3a1';
-import { Solids, overlap } from './solid.js?v=43e0c3a1';
+import { clamp, D2R, R2D, norm180, inPoly } from './geo.js?v=08d9b54b';
+import { TYPES } from './types.js?v=08d9b54b';
+import { center, vacant, thin, pace, yieldTo } from './traffic.js?v=08d9b54b';
+import { Solids, overlap } from './solid.js?v=08d9b54b';
 const H = Math.hypot, brg = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 // ---------- 길찾기 (공항 좌표 m: x 동, y 북) ----------
 const nets = new Map();
@@ -199,7 +199,7 @@ export class Ground {
     if ((this.pr = (this.pr || 0) + 1) % 12 === 0 && (this.rwy || left > 45)) { const h = a.hdg * D2R, cx = a.pos.x - p.x, cy = -a.pos.z - p.y; this.slow = false; for (const d of [3, 12]) { const f = a.t.length * .42 + d + a.gs * (d > 3 ? 2 : .8); const w = d > 3 ? 5 + a.gs * 1.6 : 1.5 + a.gs * .8, so = this.sols?.(p); if (inside(p, cx + Math.sin(h) * f, cy + Math.cos(h) * f) || so?.at(a.t.id, cx + Math.sin(h) * w, cy + Math.cos(h) * w, h, .4, true)) { if (d > 3) { this.slow = true; break; } this.auto = false; c.throttle = 0; c.brake = 1; c.parking = true; c.yaw = 0; this.note = '건물에 닿을 것 같아 멈췄습니다. 후방 견인으로 조금 뺀 뒤 다시 켜세요'; return; } } }
     let v = Math.min(this.slow ? 2 : 9.5, Math.sqrt(2 * .45 * Math.max(0, left - .8)) + .25); for (const r of P) if (r[2] > s - 6 && r[2] < s + 120) v = Math.min(v, Math.sqrt(r[3] * r[3] + 2 * .45 * Math.max(0, r[2] - s - 6))); if (Math.abs(e) > 25) v = Math.min(v, a.t.span > 55 ? 1.6 : 2); if (!this.leave && this.car?.g.visible && this.C) { const C = this.C, h = a.hdg * D2R, dx = C.x - x, dy = C.y - y, al = dx * Math.sin(h) + dy * Math.cos(h) - wb * (1 - f), cr = Math.abs(dx * Math.cos(h) - dy * Math.sin(h)); if (!C.far) v = Math.min(v, Math.max(0, (this.s - s - 16) * .35)); else if (al > 0 && cr < a.t.span / 2 + 4) v = Math.min(v, Math.max(0, (al - 14) * .3)); } // 유도차에 너무 붙지 않는다
     this.gone += a.gs * dt; if (this.wt) v = Math.min(v, pace(this.wt.gap - this.gone, this.wt.v)); // 앞 비행기와 간격을 둔다
-    const er = v - a.gs; const hi = a.gs < 1 ? .55 : .3; this.it = clamp((this.it || 0) + er * dt * .025, 0, hi); c.throttle = er < -.5 ? 0 : clamp(this.it + er * .07, 0, hi + .12); c.brake = er < -.7 ? clamp(-er * .16, 0, .7) : 0; if (v < .1) stop();
+    const er = v - a.gs; const hi = a.gs < 1 ? .55 : .3; this.it = clamp((this.it || 0) + er * dt * .025, 0, hi); c.throttle = er < -.5 ? 0 : clamp(this.it + er * .07, 0, hi + .12); c.brake = er < -.7 ? clamp(-er * .16, 0, .7) : 0; if (v < .1 || a.dead) stop();
   }
   startPush(a, flight, world, apts, chain) { // 자동 후방 견인을 시작한다. 계획을 못 세우면 false
     const p = world.airportAt(a.pos.x, a.pos.z), r = flight.dr; if (!p || r?.apt !== p) return false; this.town?.(p, null, a.pos); const pk = apts.find(A => A.p === p)?.parked, P = planPush(a, p, r, pk, world, this.others(q => q.gs < .5 && q.kind !== 't'), this.sols?.(p)); if (!P) return false; { const S = this.sols?.(p), i = S && P.poses.findIndex((q, i) => i > 3 && [...S.at(a.t.id, q[0], q[1], q[2], .4, true, new Set())].length); if (i > 0) { P.L = Math.min(P.L, Math.max(9, i * 3 - 6)); P.poses.length = Math.max(3, i - 1); } } this.sweep(a.t.id, p, pk, P.poses, a.pos, true); this.calm(); this.pushP = P; P.skip = new Map(this.others(q => q.gs < .5 && q.kind !== 't').map(q => [q.id, [q.x, q.y]])); this.chain = chain ? 1 : 0; const c = a.ctl; c.push = 1; c.parking = false; c.throttle = 0; return true;

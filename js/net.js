@@ -1,13 +1,14 @@
 // 함께 비행: 같은 방 사람의 비행기를 받아서 그린다. 위치는 1초에 8번(둘레에 아무도 없으면 1번) 주고받고, 0.2~0.3초 늦춰 사이를 부드럽게 잇는다
 import * as T from '../lib/three.module.js';
-import { makeModel } from './fighter.js?v=43e0c3a1';
-import { LIVERIES, customLivery } from './liveries.js?v=43e0c3a1';
-import { peerLiv } from './gallery.js?v=43e0c3a1';
-import { TYPES } from './types.js?v=43e0c3a1';
-import { vacant, crosses } from './traffic.js?v=43e0c3a1';
-import { collide } from './wreck.js?v=43e0c3a1';
-import { NM, FT, R2D, clamp, lerp, norm360 } from './geo.js?v=43e0c3a1';
-const N = 26, HOLD = 1500, clean = (v, n) => String(v ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, n);
+import { makeModel } from './fighter.js?v=08d9b54b';
+import { LIVERIES, customLivery } from './liveries.js?v=08d9b54b';
+import { peerLiv } from './gallery.js?v=08d9b54b';
+import { TYPES } from './types.js?v=08d9b54b';
+import { vacant, crosses } from './traffic.js?v=08d9b54b';
+import { collide, meet } from './wreck.js?v=08d9b54b';
+import { fresh } from './damage.js?v=08d9b54b';
+import { NM, FT, R2D, clamp, lerp, norm360 } from './geo.js?v=08d9b54b';
+const TAG = 'fewsv', WHOLE = '["d",1,1,1,1,99,0,0,0,0,0,0,0,0,0]', N = 26, HOLD = 1500, clean = (v, n) => String(v ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, n);
 // 인터넷 중계 서버(relay-cloud/) 주소. 비어 있으면 '함께'가 숨는다. serve.py로 열면 이 컴퓨터 안의 중계(relay.py)를 쓴다
 const CLOUD = 'wss://korea-flight-relay.jhj120229.workers.dev';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]cloud\b/.test(location.search);
@@ -29,6 +30,8 @@ class Peer {
   push(d, now) {
     if (Array.isArray(d) && d[0] === 'r') return this.setPlan(d);
     if (Array.isArray(d) && d[0] === 'x') { if (d.length === 3 && Number.isInteger(d[1])) this.hit = [...d, now]; return; } // 부딪혔다는 알림: ['x', 상대, 도는 쪽]
+    if (Array.isArray(d) && d[0] === 'c') { const n = (d.length - 3) / 5; if (Number.isInteger(n) && n > 0 && n < 9 && d.slice(1).every(v => Number.isFinite(v) && Math.abs(v) < 1e7) && d[2] >= 0 && d[2] < 1200) { const L = []; for (let i = 3; i < d.length; i += 5) { if (!TAG[d[i]] || !TAG[d[i + 4]] || Math.hypot(d[i + 1], d[i + 2], d[i + 3]) > 70) return; L.push([TAG[d[i]], d[i + 1], d[i + 2], d[i + 3], TAG[d[i + 4]]]); } this.clash = { to: d[1], V: d[2], L, t: now }; } return; } // 스쳐 부딪혔다: ['c', 상대, 빠르기, (부위, x, y, z, 내 부위)…]
+    if (Array.isArray(d) && d[0] === 'd') { if (d.length === 15 && d.slice(1).every(Number.isFinite)) { const q = fresh(), c = v => clamp(v, .05, 1); q.w = [c(d[1]), c(d[2])]; q.s = [c(d[3]), c(d[4])]; q.fy = d[5]; q.e = [!!d[6], !!d[7]]; q.gear = !!d[8]; q.hull = !!d[9]; q.leak = d[10] ? 1 : 0; q.fire = d[11] ? 1 : 0; if (d[12] || d[13] || d[14]) q.at = d.slice(12).map(v => clamp(v, -70, 70)); this.dmg = q; this.dmgAt = now; } return; } // 부서진 곳
     if (Array.isArray(d) && d[0] === 'm') { if (d.length === 13 && d.slice(1).every(Number.isFinite) && Math.hypot(d[9], d[10], d[11]) < 1200 && this.shots.length < 8) this.shots.push(d); return; } // 미사일을 쐈다: ['m', 번호, 자리 3, 방향 4, 속도 3, 겨눈 사람]
     if (Array.isArray(d) && d[0] === 'h') { if (d.length === 6 && d.slice(1).every(Number.isFinite) && this.claims.length < 8) this.claims.push(d); return; } // 맞혔다: ['h', 번호, 맞은 사람, 자리 3]
     if (d === null) { this.leap++; this.plan = null; this.buf.length = 0; this.on = false; this.off = null; return; }
@@ -66,8 +69,8 @@ export class Net {
     const p = this.men.get(m.i);
     if (m.t === 's') return p?.push(m.d, performance.now());
     if (m.t === 'no') { this.close({ none: '그 코드의 방이 없습니다. 코드를 확인해 주세요', full: '방이 가득 찼습니다(최대 8명)', busy: '지금은 방을 더 만들 수 없습니다', kick: '방장이 내보내 방에서 나왔습니다' }[m.why] || '들어가지 못했습니다'); return; }
-    if (m.t === 'ok') { const back = this.on; this.id = m.id; this.name = m.name; this.room = m.room; this.host = m.host; this.st = 'on'; this.why = ''; this.tries = 0; for (const q of this.men.values()) this.drop(q); this.men.clear(); for (const [i, n, f] of m.men) this.men.set(i, new Peer(i, n, f)); this.log = (m.log || []).map(q => ({ n: clean(q[0], 14), s: clean(q[1], 100), t: 0 })); this.sent = 0; this.planK = ''; this.envK = ''; this.h.joined(back); if (m.env && !this.isHost) this.h.setEnv(m.env); }
-    if (m.t === 'in') { const q = new Peer(m.i, m.name, m.info); this.men.set(m.i, q); this.note(`${q.name}님이 들어왔습니다`); this.sent = 0; this.planK = ''; this.envK = ''; }
+    if (m.t === 'ok') { const back = this.on; this.id = m.id; this.name = m.name; this.room = m.room; this.host = m.host; this.st = 'on'; this.why = ''; this.tries = 0; for (const q of this.men.values()) this.drop(q); this.men.clear(); for (const [i, n, f] of m.men) this.men.set(i, new Peer(i, n, f)); this.log = (m.log || []).map(q => ({ n: clean(q[0], 14), s: clean(q[1], 100), t: 0 })); this.sent = 0; this.dmgK = WHOLE; this.dmgS = 0; this.planK = ''; this.envK = ''; this.h.joined(back); if (m.env && !this.isHost) this.h.setEnv(m.env); }
+    if (m.t === 'in') { const q = new Peer(m.i, m.name, m.info); this.men.set(m.i, q); this.note(`${q.name}님이 들어왔습니다`); this.sent = 0; this.dmgS = 0; this.planK = ''; this.envK = ''; }
     if (m.t === 'out' && p) { this.drop(p); this.men.delete(m.i); this.host = m.host; this.note(`${p.name}님이 나갔습니다` + (m.new && this.isHost ? '. 이제 내가 방장입니다' : '')); this.envK = ''; }
     if (m.t === 'info' && p) p.look = look(m.info);
     if (m.t === 'env' && !this.isHost) return this.h.setEnv(m.env);
@@ -80,7 +83,7 @@ export class Net {
   // 차단: 그 사람의 채팅과 비행기를 나에게만 숨긴다. 내보내기: 방장만 쓸 수 있고, 그 사람은 이 방에 다시 들어오지 못한다
   block(id) { const p = this.men.get(id); if (!p) return; if (!this.mute.delete(p.name)) { this.mute.add(p.name); this.drop(p); } this.h.ui(); }
   kick(id) { if (this.isHost) this.send({ t: 'kick', i: id }); }
-  drop(p) { if (p.model) { this.h.scene.remove(p.model.group); p.model.dispose(); p.model = null; } p.on = false; }
+  drop(p) { this.h.drop(p); if (p.model) { this.h.scene.remove(p.model.group); p.model.dispose(); p.model = null; } p.on = false; }
   // ---- 매 프레임 ----
   update(a, dt, o) { // a: 내 비행기(메뉴에 있으면 null), o: 시각과 하늘
     if (!this.on) return; const now = o.now;
@@ -90,7 +93,7 @@ export class Net {
     if (this.fly !== !!a) { this.fly = !!a; this.sent = 0; this.planK = ''; } // 비행을 시작하거나 끝내면 바로 알린다
     let gap = 1e9; if (this.men.size) { gap = a ? 1000 : 1e9; if (a) for (const p of this.men.values()) if (p.on && p.pos.distanceTo(a.pos) < 35000) gap = 122; } if (!this.sent && this.men.size) gap = 0;
     if (this.id && now - this.sent >= gap) { this.sent = now; this.send({ t: 's', d: a && this.pack(a, now - o.acc * 1000) }); }
-    if (this.id && a && this.men.size && now - (this.planT || 0) > 250) { this.planT = now; const d = this.h.plan(), k = JSON.stringify(d); if (k !== this.planK || k !== '["r","",0,0,0,""]' && now - this.planS > 10000) { this.planK = k; this.planS = now; this.send({ t: 's', d }); } } // 지상에서 갈 길
+    if (this.id && a && this.men.size && now - (this.planT || 0) > 250) { this.planT = now; { const q = a.dm, r = v => Math.round(v * 100) / 100, b = ['d', ...q.w.map(v => r(v)), ...q.s.map(v => r(v)), r(q.fy), +q.e[0], +q.e[1], +q.gear, +q.hull, +(q.leak > 0 && a.fuel > 0), +(q.fire > 0), ...(q.at || [0, 0, 0]).map(r)], k = JSON.stringify(b); if (k !== (this.dmgK || WHOLE) || k !== WHOLE && now - this.dmgS > 10000) { this.dmgK = k; this.dmgS = now; this.send({ t: 's', d: b }); } } const d = this.h.plan(), k = JSON.stringify(d); if (k !== this.planK || k !== '["r","",0,0,0,""]' && now - this.planS > 10000) { this.planK = k; this.planS = now; this.send({ t: 's', d }); } } // 지상에서 갈 길
     if (this.isHost && now - this.envT > 500) { this.envT = now; const e = this.h.env(), k = JSON.stringify({ ...e, hr: 0 }); if (k !== this.envK || now - this.envS > 20000 || Math.abs(e.hr - this.envH) > .02) { this.envK = k; this.envS = now; this.envH = e.hr; this.send({ t: 'env', env: e }); } }
     for (const p of this.men.values()) {
       const was = p.on; p.on = !this.mute.has(p.name) && p.sample(now); if (!p.on || !a) { if (p.model) p.model.group.visible = false; if (was !== p.on) this.h.ui(); continue; } if (!was) this.h.ui();
@@ -101,22 +104,24 @@ export class Net {
       p.model.update({ t: TYPES[p.look.type], flapPos: clamp(s[11], 0, TYPES[p.look.type].flaps.length - 1), gearPos: clamp(s[12], 0, 1), spoilerPos: clamp(s[13], 0, 1), n1: [clamp(s[14], 0, 1.1), clamp(s[15], 0, 1.1)], surf: { ail: clamp(s[16], -1, 1), elev: clamp(s[17], -1, 1), rud: clamp(s[18], -1, 1), steer: clamp(s[19], -1.4, 1.4) }, abPos: clamp(s[20], 0, 1), chute: clamp(s[21], 0, 1), mach: clamp(s[22], 0, 3), compress: Array(3).fill(clamp(s[23], 0, .8)), onGround: !!(f & 1), mainGround: !!(f & 2), engine: [!!(f & 4), !!(f & 8)], wheelSpin: p.spin }, dt, { time: o.time + p.id * .37, night: o.night, land: !!(f & 16), strobe: !(f & 1) || s[24] > 20 });
     }
   }
-  pack(a, ts) { const r = (v, k = 1e3) => Math.round(v * k) / k, s = a.surf; return [r(ts, 10), r(a.pos.x, 100), r(a.pos.y, 100), r(a.pos.z, 100), r(a.vel.x, 100), r(a.vel.y, 100), r(a.vel.z, 100), r(a.q.x, 1e5), r(a.q.y, 1e5), r(a.q.z, 1e5), r(a.q.w, 1e5), r(a.flapPos), r(a.gearPos), r(a.spoilerPos), r(a.n1[0]), r(a.n1[1]), r(s.ail), r(s.elev), r(s.rud), r(s.steer), r(a.abPos || 0), r(a.chute || 0), r(a.mach || 0), r((a.compress[1] + a.compress[2]) / 2 || 0), r(a.gs, 100), (a.onGround ? 1 : 0) | (a.mainGround ? 2 : 0) | (a.engine[0] ? 4 : 0) | (a.engine[1] ? 8 : 0) | (this.h.land() ? 16 : 0) | (a.wreck ? 32 : 0) | (this.h.blown() ? 64 : 0) | (this.h.gone() ? 128 : 0)]; }
+  pack(a, ts) { const r = (v, k = 1e3) => Math.round(v * k) / k, s = a.surf; return [r(ts, 10), r(a.pos.x, 100), r(a.pos.y, 100), r(a.pos.z, 100), r(a.vel.x, 100), r(a.vel.y, 100), r(a.vel.z, 100), r(a.q.x, 1e5), r(a.q.y, 1e5), r(a.q.z, 1e5), r(a.q.w, 1e5), r(a.flapPos), r(a.gearPos), r(a.spoilerPos), r(a.n1[0]), r(a.n1[1]), r(s.ail), r(s.elev), r(s.rud), r(s.steer), r(a.abPos || 0), r(a.chute || 0), r(a.mach || 0), r((a.compress[1] + a.compress[2]) / 2 || 0), r(a.gs, 100), (a.onGround ? 1 : 0) | (a.mainGround ? 2 : 0) | (a.dead ? 0 : 12) | (this.h.land() ? 16 : 0) | (a.wreck ? 32 : 0) | (a.dm.n ? 256 : 0) | (this.h.blown() ? 64 : 0) | (this.h.gone() ? 128 : 0)]; }
   // 다른 사람이 가까이 있는지: 같은 자리에서 시작하지 않게 한다
   near(x, z, r) { for (const p of this.men.values()) if (p.on && Math.hypot(p.pos.x - x, p.pos.z - z) < r) return true; return false; }
   // 땅에 있는 사람들. 주기장을 고르고 줄을 설 때 쓴다 (traffic.js)
   traffic() { const L = []; for (const p of this.men.values()) if (p.on && p.s[25] & 1) { const t = TYPES[p.look.type], s = p.s; v0.set(0, 0, -1).applyQuaternion(p.q); L.push({ id: p.id, n: p.name, x: p.pos.x, y: -p.pos.z, h: Math.atan2(v0.x, -v0.z), vx: s[4], vy: -s[6], gs: Math.hypot(s[4], s[6]), sp: t.span, len: t.length, kind: '', wait: 0, claim: null, path: null, ...p.plan }); } else if (p.plan?.claim) L.push({ id: p.id, n: p.name, x: 1e9, y: 1e9, h: 0, vx: 0, vy: 0, gs: 0, sp: TYPES[p.look.type].span, len: 0, ...p.plan, path: null }); return L; }
   // 충돌(공중과 지상). 상대는 늦게 보이므로 마지막 위치를 지금까지 이어 간 자리로 따진다. 둘 중 먼저 안 사람이 상대에게 알린다
+  // 동체끼리 세게 부딪히면 둘 다 추락하고({ side }), 아니면 닿은 부분만 부서진다({ L, V }). 지상에서 맞닿은 채면 { at }만 준다
   // pass: 외길에서 마주 서서 서로 지나가기로 한 상대(traffic.js)
   bump(a, dt, o, pass) {
     if (!this.id || !a || a.wreck || a.crashed) return null; const now = performance.now();
     for (const p of this.men.values()) {
       const s = p.buf[p.buf.length - 1], hit = p.hit; if (hit && now - hit[3] > 3000) p.hit = null; if (!p.on || !s || !p.s || s[25] & 128) { p.apart = false; continue; }
-      const g = a.onGround && s[25] & 1, far = p.pos.distanceTo(a.pos); if (hit && hit[1] === this.id && p.apart && s[25] & 32 && far < (a.onGround ? 400 : 3000)) { p.hit = null; return { n: p.name, side: hit[2] }; } // 상대도 부서졌으면 믿는다. 화면이 잠깐 멈췄다 늦게 받아도 함께 터진다
+      const g = a.onGround && s[25] & 1, far = p.pos.distanceTo(a.pos); if (hit && hit[1] === this.id && p.apart && s[25] & 32 && !(now - p.cl < 2500) && far < (a.onGround ? 400 : 3000)) { p.hit = null; return { n: p.name, side: hit[2] }; } // 상대도 부서졌으면 믿는다. 화면이 잠깐 멈췄다 늦게 받아도 함께 터진다
+      if (now - p.cl < 2500) p.clash = p.hit = null; const c = p.clash; if (c) { if (now - c.t > 3000 || c.to !== this.id) p.clash = null; else if ((p.apart || p.cl) && (c.V < 3 || s[25] & 288) && far < 400 + c.V * 2) { p.clash = null; p.cl = now; p.cv = c.V; p.apart = false; return { n: p.name, V: c.V, L: c.L, at: p.pos }; } }
       if (far > 400 && far > dt * 900) { p.apart = true; continue; } if (!o || p.late && !g) continue;
-      const age = clamp(now - p.off - s[0], 0, g ? 250 : 700) / 1000; v0.set(s[4], s[5], s[6]); const t = collide(a, { type: p.look.type, vel: v0.clone(), pos: v0.clone().multiplyScalar(age).add(v1.set(s[1], s[2], s[3])), q: q0.set(s[7], s[8], s[9], s[10]).normalize() }, Math.min(dt, .5) + .02);
-      if (!t) { if (g || far > 130) p.apart = true; continue; } if (!p.apart || s[25] & 32 && !g) continue; // 겹쳐 시작한 사이는 한 번 떨어진 뒤부터 따진다
-      if (pass === p.id || p.plan?.wait === -this.id || Math.hypot(s[4] - a.vel.x, s[5] - a.vel.y, s[6] - a.vel.z) < .2) continue;
+      const age = clamp(now - p.off - s[0], 0, g ? 250 : 700) / 1000; v0.set(s[4], s[5], s[6]); const o2 = { type: p.look.type, dm: p.dmg, vel: v0.clone(), pos: v0.clone().multiplyScalar(age).add(v1.set(s[1], s[2], s[3])), q: q0.set(s[7], s[8], s[9], s[10]).normalize().clone() }, dq2 = Math.min(dt, .5) + .02, t = collide(a, o2, dq2), V = Math.hypot(s[4] - a.vel.x, s[5] - a.vel.y, s[6] - a.vel.z), ago = now - p.cl;
+      if (!t) { if (g && !(ago < 1000) || far > 130 || ago > 1500) p.apart = true; continue; } if (!p.apart && ago > 2500 && (!g || V > p.cv + 4)) p.apart = true; if (!p.apart && p.cl && g) return { at: p.pos }; if (!p.apart || s[25] & 32 && !g) continue; // 겹쳐 시작한 사이는 한 번 떨어진 뒤부터 따진다
+      if (pass === p.id || p.plan?.wait === -this.id || V < .2) continue; const r = meet(a, o2, dq2), e = v => Math.round(v * 10) / 10; if (!r.dead && r.mine.length) { p.cl = now; p.cv = V; p.apart = false; this.send({ t: 's', d: ['c', p.id, e(V), ...r.theirs.slice(0, 8).flatMap(q => [TAG.indexOf(q[0]), e(q[1]), e(q[2]), e(q[3]), TAG.indexOf(q[4])])] }); return { n: p.name, V, L: r.mine, at: p.pos }; }
       const side = v1.set(1, 0, 0).applyQuaternion(a.q).dot(v0.copy(p.pos).sub(a.pos)) > 0 ? -1 : 1; this.send({ t: 's', d: ['x', p.id, side] }); return { n: p.name, side: -side }; // 서로 반대로 튕겨 돈다
     } return null;
   }

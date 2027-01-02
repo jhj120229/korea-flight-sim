@@ -1,6 +1,6 @@
-import { clamp, KT, FT, NM, D2R, R2D, norm180, norm360, MAGVAR } from './geo.js?v=43e0c3a1';
-import { vspeeds } from './types.js?v=43e0c3a1';
-import { findAirway } from './airways.js?v=43e0c3a1';
+import { clamp, KT, FT, NM, D2R, R2D, norm180, norm360, MAGVAR } from './geo.js?v=08d9b54b';
+import { vspeeds } from './types.js?v=08d9b54b';
+import { findAirway } from './airways.js?v=08d9b54b';
 export class Autopilot {
   constructor(ac) {
     this.ac = ac; this.on = false; this.at = false;
@@ -103,7 +103,7 @@ export class Autopilot {
       if (vs > 0 && a.ias < this.spd * KT - 5 && !this.toga) vs = Math.min(vs, Math.max(0.5, (a.t.ftr ? 28 : 13) + (a.ias / KT - this.spd) * 0.9)); // 상승 중 속도 보호
       vs = clamp(vs, -a.tas * 0.14, a.tas * 0.2);
     }
-    if (a.dry && !this.flare) vs = Math.min(vs, clamp(-a.tas / (a.glideR * 1.25) + (a.ias / KT - this.glide()) * .3, -22, 4)); // 엔진이 없으면 높이 대신 활공 속도를 지킨다
+    if (a.dead && !this.flare) vs = Math.min(vs, clamp(-a.tas / (a.glideR * 1.25) + (a.ias / KT - this.glide()) * .3, -22, 4)); // 엔진이 없으면 높이 대신 활공 속도를 지킨다
     const gc = Math.asin(clamp(vs / V, -0.3, 0.3)) * R2D;
     let qd = clamp((gc - a.gamma) * (this.flare ? 1.5 : 0.75), -3, 3);
     c.pitch = clamp(qd / 6, -0.6, 0.6);
@@ -135,7 +135,7 @@ export class Autopilot {
     }
     if (!this.locCap && d > 12 * NM && this.alt < this.safe) { this.alt = this.safe; }
     const last = this.leg >= this.route.length - 1; if (this.ga && this.leg >= this.route.length - 2) this.ga = false;
-    if (this.on && this.autoConfig && this.desc && last && !this.gsCap && !this.ga && !a.dry && il && a.agl > 120 && (d < 2.2 * NM || d < 4 * NM && il.gsDev > 0.9)) { if ((this.missed = (this.missed || 0) + 1) > 180) { this.goAround(); this.alt = Math.max(ifAlt, this.safe || 0); return; } } else this.missed = 0;
+    if (this.on && this.autoConfig && this.desc && last && !this.gsCap && !this.ga && !a.dead && il && a.agl > 120 && (d < 2.2 * NM || d < 4 * NM && il.gsDev > 0.9)) { if ((this.missed = (this.missed || 0) + 1) > 180) { this.goAround(); this.alt = Math.max(ifAlt, this.safe || 0); return; } } else this.missed = 0;
     // 속도
     const f = a.ctl.flap;
     let s = a.t.ftr ? alt < 10000 ? 300 : 350 : alt < 10000 ? 250 : 290; s = Math.min(s, this.desc ? a.t.vap || 999 : a.t.vclb && alt < this.cruise - 300 ? a.t.vclb : a.t.vap || 999); s = Math.min(s, (a.t.mcr || 0.78) * a.at.a * Math.sqrt(a.at.sigma) / KT);

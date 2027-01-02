@@ -1,6 +1,6 @@
 // 폭발과 화재: 섬광, 불덩이, 충격파, 불붙은 파편, 부딪힌 자리에서 한동안 타오르는 불과 연기 기둥, 그을린 기체
 import * as T from '../lib/three.module.js';
-import { clamp } from './geo.js?v=43e0c3a1';
+import { clamp } from './geo.js?v=08d9b54b';
 const R = (a = 1) => (Math.random() - .5) * 2 * a, ND = 72, NS = 5, M4 = new T.Matrix4(), V = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), E = new T.Euler();
 function glow() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,250,232,1)'); q.addColorStop(.25, 'rgba(255,214,140,.75)'); q.addColorStop(.6, 'rgba(255,130,40,.2)'); q.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); }
 const CH = new T.MeshStandardMaterial({ color: '#191715', roughness: .95, metalness: .1, side: T.DoubleSide });
@@ -24,6 +24,10 @@ export class Blast {
   burn(p, k, life = 70, w = 4) { this.fires.push({ x: p.x, y: p.y, z: p.z, k, life, w: w * k, t: 0, c: 0, g: 0 }); if (this.fires.length > 9) this.fires.shift(); } // 그 자리에서 계속 탄다
   char(group, frac = 1) { // 기체를 그을린 색으로 바꾼다. 다음 비행에 되돌린다
     const L = []; group.traverse(q => { if (q.isMesh && q.visible) L.push([q, q.material]); }); for (const [q] of L) if (Math.random() < frac) q.material = CH; this.burnt.push(L); }
+  // 파편만 흩뿌린다
+  scrap(p, vel, n, k = .6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 9; this.D[this.n++ % ND] = { p: new T.Vector3(p.x + R(k), p.y + Math.random() * k, p.z + R(k)), v: new T.Vector3(vel.x * .45 + Math.cos(a) * s, 2 + Math.random() * 9, vel.z * .45 + Math.sin(a) * s), r: new T.Vector3(R(3), R(3), R(3)), w: new T.Vector3(R(9), R(9), R(9)), s: (.2 + Math.random() ** 2 * 1.3) * k * 1.4, t: 0, hot: false, still: 0 }; } }
+  // 물기둥과 앞으로 밀려 나가는 물보라
+  splash(p, vel, k) { const s = this.s, V = Math.hypot(vel.x, vel.z); this.water(p, k); for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, v = 4 + Math.random() * 16 * k; s.puff(p.x + R(5 * k), this.h(p.x, p.z) + .3, p.z + R(5 * k), vel.x * .35 * Math.random() + Math.cos(a) * v, (2 + Math.random() * 7) * k, vel.z * .35 * Math.random() + Math.sin(a) * v, 2.2 * k, 2.4, -1); } const w = this.W[this.w++ % 3]; w.t = 0; w.k = k * .5; w.m.position.set(p.x, this.h(p.x, p.z) + .3, p.z); w.m.visible = V > 20; }
   water(p, k) { for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, v = Math.random() * 13; this.s.puff(p.x + R(4 * k), p.y, p.z + R(4 * k), Math.cos(a) * v, 8 + Math.random() * 24, Math.sin(a) * v, 2.6 * k, 2.8, -1); } }
   update(dt, cam) {
     for (const f of this.F) if (f.q.visible) { f.t += dt; const u = f.t / f.life; if (u >= 1) { f.q.visible = false; continue; } f.q.scale.setScalar(f.k * (.45 + .8 * Math.sqrt(u))); f.q.material.opacity = (1 - u) ** 2 * f.a; }

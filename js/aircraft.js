@@ -1,7 +1,7 @@
 import * as T from '../lib/three.module.js';
-import { canvas, tex } from './world.js?v=43e0c3a1';
-import { clamp, lerp, D2R, LEAN } from './geo.js?v=43e0c3a1';
-import { drawFuselage, drawTail, LIVERIES } from './liveries.js?v=43e0c3a1';
+import { canvas, tex } from './world.js?v=08d9b54b';
+import { clamp, lerp, D2R, LEAN } from './geo.js?v=08d9b54b';
+import { drawFuselage, drawTail, LIVERIES } from './liveries.js?v=08d9b54b';
 // 기체 형상 (m). s = 기수로부터의 거리
 export const SHAPE = {
   b738: { L: 38, cg: 18.65, seat: [6.2, 31.2], winY: 0.42,
@@ -201,12 +201,12 @@ export class AircraftModel {
     P.slat.forEach(G => { const e = clamp(f / 1.5, 0, 1); G.position.copy(G.userData.home); G.position.z -= e * .3; G.position.y -= e * .16; Q(G, -e * 14); });
     P.ail.forEach(G => Q(G, G.userData.side * -a.surf.ail * 20 * -1 * -1)); P.elv.forEach(G => Q(G, -a.surf.elev * 22)); Q(P.rud, a.surf.rud * 24);
     P.spl.forEach(G => { const rl = a.surf.ail * G.userData.side; Q(G, -Math.max(a.spoilerPos * (a.mainGround ? 55 : 32), !a.onGround && rl > .25 ? rl * 18 : 0)); });
-    P.fan.forEach((q, i) => { const k = i < P.fan.length / 2 ? 0 : 1; q.rotation.z += dt * (a.n1[k] > .1 ? 6 + a.n1[k] * 26 : a.n1[k] * 20); });
+    P.fan.forEach((q, i) => { const L = P.fan.length, v = a.en?.length === L ? a.en[L === 4 ? [1, 0, 2, 3][i] : L === 3 ? [0, 2, 1][i] : i] : a.n1[i < L / 2 ? 0 : 1]; q.rotation.z += dt * (v > .1 ? 6 + v * 26 : v * 20); });
     P.disc?.forEach(([d, p], k) => { d.material.opacity = clamp((a.n1[k] - .1) * .5, 0, .16); });
     const gp = a.gearPos; P.gear.forEach((G, k) => { G.visible = gp > .03; const u = G.userData; if (k === 0) { G.rotation.x = (1 - gp) * 1.55; u.S.rotation.y = -a.surf.steer; } else if (u.fold) G.rotation.x = (1 - gp) * 1.5; else G.rotation.z = Math.sign(u.x) * -(1 - gp) * 1.5; u.S.position.y = a.compress[u.ci || k]; });
     this.wheels.forEach(([W, r]) => W.rotation.x = -a.wheelSpin * .55 / r);
     if (a.rat > 0 || this.rat) this.ram(a, dt);
-    const t = o.time, L = this.li, day = 1 - o.night, S = (l, s, v) => l.forEach(q => { q.visible = v; q.material.opacity = s; }); S(L.nav, lerp(.95, .5, day), true); const sf = t % 1.2; S(L.strobe, 1, o.strobe && (sf < .05 || (sf > .16 && sf < .21))); S(L.bcn, .9, a.engine[0] && !a.dry && (t + .5) % 1.1 < .1); S(L.land, lerp(1, .75, day), o.land && gp > .5); this.spot.intensity = o.land && gp > .5 ? 900 * o.night : 0;
+    const t = o.time, L = this.li, day = 1 - o.night, S = (l, s, v) => l.forEach(q => { q.visible = v; q.material.opacity = s; }); S(L.nav, lerp(.95, .5, day), true); const sf = t % 1.2; S(L.strobe, 1, o.strobe && (sf < .05 || (sf > .16 && sf < .21))); S(L.bcn, .9, (a.en ? !a.dead : a.engine[0] || a.engine[1]) && (t + .5) % 1.1 < .1); S(L.land, lerp(1, .75, day), o.land && gp > .5); this.spot.intensity = o.land && gp > .5 ? 900 * o.night : 0;
   }
   setLivery(l) { const n = liveryTextures(this.type, l, 4096); this.mat.fus.map.dispose(); this.mat.fus.map = n.f; this.mat.fus.metalness = l.metal ? .35 : .08; this.group.traverse(q => { if (q.material && q.material.map === this.tx.t) q.material.map = n.t; }); this.tx.t.dispose(); this.tx = n; this.mat.eng.color.set(l.engine || '#e8eaec'); this.mat.fus0?.color.set(l.tail || l.base); this.mat.wl.color.set(this.sh.wlGrey ? '#b4babf' : l.winglet || l.tail); }
   dispose() { this.group.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) q.material.dispose(); }); this.tx.f.dispose(); this.tx.t.dispose(); }
